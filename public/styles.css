@@ -124,17 +124,6 @@ main {
     animation: fadeInUp var(--dur-2) var(--ease-emph) both;
 }
 
-@media (hover: hover) {
-    .app-card {
-        transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
-    }
-
-    .app-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
-    }
-}
-
 .app-head {
     display: flex;
     gap: 12px;
