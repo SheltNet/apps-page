@@ -21,7 +21,7 @@ export function computeAutoTheme(): Theme {
         const s = tgAutoScheme();
         if (s) return s;
     }
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 export function setTheme(theme: Theme) {
@@ -29,9 +29,8 @@ export function setTheme(theme: Theme) {
     currentTheme = theme;
     const meta = byId<HTMLMetaElement>('metaTheme');
     if (meta) {
-        const c = getComputedStyle(document.documentElement)
+        meta.content = getComputedStyle(document.documentElement)
             .getPropertyValue('--md-sys-color-surface').trim() || '#1f1f1f';
-        meta.content = c;
     }
 }
 
@@ -107,6 +106,12 @@ export function updateThemeToggleIcon() {
 export function hookThemeToggle() {
     const btn = byId('themeToggle');
     if (!btn) return;
+
+    if (isTelegram()) {
+        btn.remove();
+        return;
+    }
+
     updateThemeToggleIcon();
     btn.addEventListener('click', () => {
         const next: ThemeMode = themeMode === 'auto' ? 'light' : (themeMode === 'light' ? 'dark' : 'auto');

@@ -1,0 +1,16 @@
+{
+  "section-apps-title": "Приложения",
+  "section-links-title": "Ссылка подписки",
+
+  "dialog-steps-title": "Шаги",
+  "dialog-qr-code-title": "QR код",
+  "dialog-language-title": "Язык",
+
+  "message-copied": "Скопировано!",
+
+  "action-close": "Закрыть",
+  "action-copy-link": "Скопировать ссылку",
+  "action-show-qr": "Показать QR",
+
+  "button-support": "Поддержка"
+}

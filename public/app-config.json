@@ -515,10 +515,206 @@
         }
       ]
     },
-    "linux": {
-      "name": "Linux",
-      "icon": "terminal",
-      "apps": []
+    "windows": {
+      "name": "Windows",
+      "icon": "desktop_windows",
+      "apps": [
+        {
+          "id": "clash-verge",
+          "name": "Clash Verge",
+          "isFeatured": true,
+          "urlScheme": "clash://install-config?url=",
+          "installationStep": {
+            "buttons": [
+              {
+                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_x64-setup.exe",
+                "label": {
+                  "en": "Windows",
+                  "ru": "Windows"
+                }
+              },
+              {
+                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_x64.dmg",
+                "label": {
+                  "en": "macOS (Intel)",
+                  "ru": "macOS (Intel)"
+                }
+              },
+              {
+                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_aarch64.dmg",
+                "label": {
+                  "en": "macOS (Apple Silicon)",
+                  "ru": "macOS (Apple Silicon)"
+                }
+              },
+              {
+                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases",
+                "label": {
+                  "en": "Linux",
+                  "ru": "Linux"
+                }
+              }
+            ],
+            "description": {
+              "en": "Choose the version for your device, click the button below and install the app.",
+              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
+            }
+          },
+          "addSubscriptionStep": {
+            "description": {
+              "en": "Click the button below to add subscription",
+              "ru": "Нажмите кнопку ниже, чтобы добавить подписку"
+            }
+          },
+          "connectAndUseStep": {
+            "description": {
+              "en": "You can select a server in the Proxy section, and enable VPN in the Settings section. Set the TUN Mode switch to ON.",
+              "ru": "Выбрать сервер можно в разделе Прокси, включить VPN можно в разделе Настройки. Установите переключатель TUN Mode в положение ВКЛ."
+            }
+          },
+          "additionalBeforeAddSubscriptionStep": {
+            "title": {
+              "en": "Change language",
+              "ru": "Смена языка"
+            },
+            "description": {
+              "en": "After launching the app, you can change the language in settings. In the left panel, find the gear icon, then navigate to Verge 设置 and select 语言设置.",
+              "ru": "После запуска приложения вы можете сменить язык в настройках. В левой панели найдите иконку шестеренки, далее ориентируйтесь на Verge 设置 и выберите пункт 语言设置."
+            },
+            "buttons": []
+          },
+          "additionalAfterAddSubscriptionStep": {
+            "title": {
+              "en": "If the subscription is not added",
+              "ru": "Если подписка не добавилась"
+            },
+            "description": {
+              "en": "If nothing happens after clicking the button, add the subscription manually. Click the Get Link button in the top right corner of this page, copy the link. In Clash Verge, go to the Profiles section and paste the link in the text field, then click the Import button.",
+              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В Clash Verge перейдите в раздел Профили и вставьте ссылку в текстовое поле, затем нажмите на кнопку Импорт."
+            },
+            "buttons": []
+          }
+        },
+        {
+          "id": "flclash",
+          "name": "FlClashX",
+          "isFeatured": true,
+          "urlScheme": "flclash://install-config?url=",
+          "installationStep": {
+            "buttons": [
+              {
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-windows-amd64-setup.exe",
+                "label": {
+                  "en": "Windows",
+                  "ru": "Windows"
+                }
+              },
+              {
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-macos-amd64.dmg",
+                "label": {
+                  "en": "macOS (Intel)",
+                  "ru": "macOS (Intel)"
+                }
+              },
+              {
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-macos-arm64.dmg",
+                "label": {
+                  "en": "macOS (Apple Silicon)",
+                  "ru": "macOS (Apple Silicon)"
+                }
+              },
+              {
+                "url": "https://github.com/pluralplay/FlClashX/releases/latest",
+                "label": {
+                  "en": "Linux",
+                  "ru": "Linux"
+                }
+              }
+            ],
+            "description": {
+              "en": "Choose the version for your device, click the button below and install the app.",
+              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
+            }
+          },
+          "addSubscriptionStep": {
+            "description": {
+              "en": "Click the button below to add subscription",
+              "ru": "Нажмите кнопку ниже, чтобы добавить подписку"
+            }
+          },
+          "connectAndUseStep": {
+            "description": {
+              "en": "Select the added profile in the Profiles section. In the Dashboard, click the enable button in the lower right corner, and then turn on the switch next to the TUN item. After launching, in the Proxy section, you can change the choice of the server to which you will be connected.",
+              "ru": "Выберите добавленный профиль в разделе Профили. В Панели управления нажмите кнопку включить в правом нижнем углу, а затем включите переключатель у пункта TUN. После запуска в разделе Прокси вы можете изменить выбор сервера к которому вас подключит. "
+            }
+          },
+          "additionalAfterAddSubscriptionStep": {
+            "title": {
+              "en": "If the subscription is not added",
+              "ru": "Если подписка не добавилась"
+            },
+            "description": {
+              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
+              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
+            },
+            "buttons": []
+          }
+        },
+        {
+          "id": "happ",
+          "name": "Happ (alpha)",
+          "isFeatured": false,
+          "urlScheme": "happ://add/",
+          "installationStep": {
+            "buttons": [
+              {
+                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x86.exe",
+                "label": {
+                  "en": "Windows",
+                  "ru": "Windows"
+                }
+              },
+              {
+                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.macOS.x86_64.app.tar.gz",
+                "label": {
+                  "en": "macOS (Intel)",
+                  "ru": "macOS (Intel)"
+                }
+              },
+              {
+                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.macOS.arm64.app.tar.gz",
+                "label": {
+                  "en": "macOS (Apple Silicon)",
+                  "ru": "macOS (Apple Silicon)"
+                }
+              },
+              {
+                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.linux.x86.AppImage",
+                "label": {
+                  "en": "Linux",
+                  "ru": "Linux"
+                }
+              }
+            ],
+            "description": {
+              "en": "Choose the version for your device, click the button below and install the app.",
+              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
+            }
+          },
+          "addSubscriptionStep": {
+            "description": {
+              "en": "Click the button below — the app will open and the subscription will be added automatically",
+              "ru": "Нажмите кнопку ниже — приложение откроется, и подписка добавится автоматически."
+            }
+          },
+          "connectAndUseStep": {
+            "description": {
+              "en": "In the main section, click the large power button in the center to connect to VPN. Don't forget to select a server from the server list. If needed, choose another server from the server list.",
+              "ru": "В главном разделе нажмите большую кнопку включения в центре для подключения к VPN. Не забудьте выбрать сервер в списке серверов. При необходимости выберите другой сервер из списка серверов."
+            }
+          }
+        }
+      ]
     },
     "macos": {
       "name": "MacOS",
@@ -721,206 +917,10 @@
         }
       ]
     },
-    "windows": {
-      "name": "Windows",
-      "icon": "desktop_windows",
-      "apps": [
-        {
-          "id": "clash-verge",
-          "name": "Clash Verge",
-          "isFeatured": true,
-          "urlScheme": "clash://install-config?url=",
-          "installationStep": {
-            "buttons": [
-              {
-                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_x64-setup.exe",
-                "label": {
-                  "en": "Windows",
-                  "ru": "Windows"
-                }
-              },
-              {
-                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_x64.dmg",
-                "label": {
-                  "en": "macOS (Intel)",
-                  "ru": "macOS (Intel)"
-                }
-              },
-              {
-                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_aarch64.dmg",
-                "label": {
-                  "en": "macOS (Apple Silicon)",
-                  "ru": "macOS (Apple Silicon)"
-                }
-              },
-              {
-                "url": "https://github.com/clash-verge-rev/clash-verge-rev/releases",
-                "label": {
-                  "en": "Linux",
-                  "ru": "Linux"
-                }
-              }
-            ],
-            "description": {
-              "en": "Choose the version for your device, click the button below and install the app.",
-              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
-            }
-          },
-          "addSubscriptionStep": {
-            "description": {
-              "en": "Click the button below to add subscription",
-              "ru": "Нажмите кнопку ниже, чтобы добавить подписку"
-            }
-          },
-          "connectAndUseStep": {
-            "description": {
-              "en": "You can select a server in the Proxy section, and enable VPN in the Settings section. Set the TUN Mode switch to ON.",
-              "ru": "Выбрать сервер можно в разделе Прокси, включить VPN можно в разделе Настройки. Установите переключатель TUN Mode в положение ВКЛ."
-            }
-          },
-          "additionalBeforeAddSubscriptionStep": {
-            "title": {
-              "en": "Change language",
-              "ru": "Смена языка"
-            },
-            "description": {
-              "en": "After launching the app, you can change the language in settings. In the left panel, find the gear icon, then navigate to Verge 设置 and select 语言设置.",
-              "ru": "После запуска приложения вы можете сменить язык в настройках. В левой панели найдите иконку шестеренки, далее ориентируйтесь на Verge 设置 и выберите пункт 语言设置."
-            },
-            "buttons": []
-          },
-          "additionalAfterAddSubscriptionStep": {
-            "title": {
-              "en": "If the subscription is not added",
-              "ru": "Если подписка не добавилась"
-            },
-            "description": {
-              "en": "If nothing happens after clicking the button, add the subscription manually. Click the Get Link button in the top right corner of this page, copy the link. In Clash Verge, go to the Profiles section and paste the link in the text field, then click the Import button.",
-              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В Clash Verge перейдите в раздел Профили и вставьте ссылку в текстовое поле, затем нажмите на кнопку Импорт."
-            },
-            "buttons": []
-          }
-        },
-        {
-          "id": "flclash",
-          "name": "FlClashX",
-          "isFeatured": true,
-          "urlScheme": "flclash://install-config?url=",
-          "installationStep": {
-            "buttons": [
-              {
-                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-windows-amd64-setup.exe",
-                "label": {
-                  "en": "Windows",
-                  "ru": "Windows"
-                }
-              },
-              {
-                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-macos-amd64.dmg",
-                "label": {
-                  "en": "macOS (Intel)",
-                  "ru": "macOS (Intel)"
-                }
-              },
-              {
-                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-macos-arm64.dmg",
-                "label": {
-                  "en": "macOS (Apple Silicon)",
-                  "ru": "macOS (Apple Silicon)"
-                }
-              },
-              {
-                "url": "https://github.com/pluralplay/FlClashX/releases/latest",
-                "label": {
-                  "en": "Linux",
-                  "ru": "Linux"
-                }
-              }
-            ],
-            "description": {
-              "en": "Choose the version for your device, click the button below and install the app.",
-              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
-            }
-          },
-          "addSubscriptionStep": {
-            "description": {
-              "en": "Click the button below to add subscription",
-              "ru": "Нажмите кнопку ниже, чтобы добавить подписку"
-            }
-          },
-          "connectAndUseStep": {
-            "description": {
-              "en": "Select the added profile in the Profiles section. In the Dashboard, click the enable button in the lower right corner, and then turn on the switch next to the TUN item. After launching, in the Proxy section, you can change the choice of the server to which you will be connected.",
-              "ru": "Выберите добавленный профиль в разделе Профили. В Панели управления нажмите кнопку включить в правом нижнем углу, а затем включите переключатель у пункта TUN. После запуска в разделе Прокси вы можете изменить выбор сервера к которому вас подключит. "
-            }
-          },
-          "additionalAfterAddSubscriptionStep": {
-            "title": {
-              "en": "If the subscription is not added",
-              "ru": "Если подписка не добавилась"
-            },
-            "description": {
-              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
-              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
-            },
-            "buttons": []
-          }
-        },
-        {
-          "id": "happ",
-          "name": "Happ (alpha)",
-          "isFeatured": false,
-          "urlScheme": "happ://add/",
-          "installationStep": {
-            "buttons": [
-              {
-                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x86.exe",
-                "label": {
-                  "en": "Windows",
-                  "ru": "Windows"
-                }
-              },
-              {
-                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.macOS.x86_64.app.tar.gz",
-                "label": {
-                  "en": "macOS (Intel)",
-                  "ru": "macOS (Intel)"
-                }
-              },
-              {
-                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.macOS.arm64.app.tar.gz",
-                "label": {
-                  "en": "macOS (Apple Silicon)",
-                  "ru": "macOS (Apple Silicon)"
-                }
-              },
-              {
-                "url": "https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.linux.x86.AppImage",
-                "label": {
-                  "en": "Linux",
-                  "ru": "Linux"
-                }
-              }
-            ],
-            "description": {
-              "en": "Choose the version for your device, click the button below and install the app.",
-              "ru": "Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение."
-            }
-          },
-          "addSubscriptionStep": {
-            "description": {
-              "en": "Click the button below — the app will open and the subscription will be added automatically",
-              "ru": "Нажмите кнопку ниже — приложение откроется, и подписка добавится автоматически."
-            }
-          },
-          "connectAndUseStep": {
-            "description": {
-              "en": "In the main section, click the large power button in the center to connect to VPN. Don't forget to select a server from the server list. If needed, choose another server from the server list.",
-              "ru": "В главном разделе нажмите большую кнопку включения в центре для подключения к VPN. Не забудьте выбрать сервер в списке серверов. При необходимости выберите другой сервер из списка серверов."
-            }
-          }
-        }
-      ]
+    "linux": {
+      "name": "Linux",
+      "icon": "terminal",
+      "apps": []
     },
     "androidTV": {
       "name": "Android TV",

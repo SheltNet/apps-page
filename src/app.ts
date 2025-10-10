@@ -2,6 +2,9 @@ import '@material/web/all.js';
 import QRCode from 'qrcode';
 import {byId, escapeHtml, openLink, qsa, toast} from './utils';
 
+export const defaultLocale = 'en';
+export const supportedLocales = ['en', 'ru'];
+
 export interface AppButton {
     label?: Record<string, string>;
     url?: string;
@@ -60,14 +63,18 @@ interface AppState {
     currentPlatform: string | null;
     panel: Panel | null;
     loading: boolean;
+    locale: string;
+    translations: any
 }
 
-const state: AppState = {
+export const state: AppState = {
     config: null,
     platformKeys: [],
     currentPlatform: null,
     panel: null,
     loading: true,
+    locale: defaultLocale,
+    translations: {}
 };
 
 export async function loadConfig(): Promise<RootConfig | null> {
@@ -102,6 +109,10 @@ export function applyBranding(cfg: RootConfig | null) {
         (support as HTMLElement).style.display = '';
         support.addEventListener('click', () => openLink(b.supportUrl!));
     }
+
+    const langBtn = byId('languageButton');
+    if (!langBtn) return;
+    langBtn.addEventListener('click', () => showLanguageDialog());
 }
 
 export async function buildTabs(cfg: RootConfig | null) {
@@ -262,7 +273,7 @@ export function renderApps() {
                 app.installationStep.buttons.forEach(b => {
                     const b1 = document.createElement('md-filled-tonal-button');
                     b1.setAttribute('data-action', 'install');
-                    b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label!["en"]}`;
+                    b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label![state.locale]}`;
                     b1.addEventListener('click', () => openLink(b.url!));
                     actions.appendChild(b1);
                 });
@@ -310,7 +321,7 @@ export function openSteps(app: PlatformApp) {
     const host = byId('stepsContent');
     if (!dlg || !titleEl || !host) return;
 
-    titleEl.textContent = `Steps: ${app.name}`;
+    titleEl.textContent = `${state.translations['dialog-steps-title']}: ${app.name}`;
     host.innerHTML = '';
 
     const blocks: Step[] = [];
@@ -323,13 +334,13 @@ export function openSteps(app: PlatformApp) {
     blocks.forEach((s) => {
         const div = document.createElement('div');
         div.className = 'step';
-        const title = s.title ? s.title["en"] || null : null;
-        const text = s.description ? s.description["en"] || '' : '';
+        const title = s.title ? s.title[state.locale] || null : null;
+        const text = s.description ? s.description[state.locale] || '' : '';
         div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
         if (s.buttons) {
             s.buttons.forEach(b => {
                 const btn = document.createElement(b.tonal ? 'md-filled-tonal-button' : 'md-filled-button');
-                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label ? b.label["en"] || 'Open' : 'Open')}`;
+                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label ? b.label[state.locale] || 'Open' : 'Open')}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
@@ -392,6 +403,12 @@ export async function showQR(text: string) {
     }
 }
 
+export async function showLanguageDialog(): Promise<void> {
+    const dlg = byId('languageDialog') as (HTMLElement & { open: boolean }) | null;
+    if (!dlg) return;
+    (dlg as any).show();
+}
+
 export async function initApp() {
     renderSkeletons();
     state.config = await loadConfig();
@@ -408,6 +425,11 @@ export async function initApp() {
 
     byId('qrClose')?.addEventListener('click', () => {
         const dialog = byId('qrDialog') as any;
+        dialog?.close();
+    });
+
+    byId('languageClose')?.addEventListener('click', () => {
+        const dialog = byId('languageDialog') as any;
         dialog?.close();
     });
 

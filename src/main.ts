@@ -1,7 +1,9 @@
 import {initApp} from './app';
 import {applyThemeFromMode, hookThemeToggle, initTelegramBinding, setupSystemWatcher} from './theme';
+import {setupLanguage} from "./language.ts";
 
 async function bootstrap() {
+    setupLanguage();
     initTelegramBinding();
     setupSystemWatcher();
     applyThemeFromMode();
