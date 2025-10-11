@@ -32,7 +32,7 @@ function setupLanguageDialog() {
     const radios = form.querySelectorAll('md-radio');
     if (!radios || !radios.length) return;
 
-    const localLanguage = localStorage.getItem('language');
+    const localLanguage = localStorage.getItem('language') || state.locale;
 
     radios.forEach(radio => {
         if (radio.value === localLanguage) {
@@ -51,6 +51,7 @@ export async function hookContentLoader(): Promise<void> {
         const initialLocale =
             supportedOrDefault(browserLocales(true));
         void setLocale(initialLocale);
+        setupLanguage();
         return Promise.resolve();
     });
 }
