@@ -102,7 +102,7 @@ export async function buildTabs(cfg: RootConfig | null) {
             if (icon) {
                 const iconElement = document.createElement('md-icon');
                 iconElement.setAttribute('slot', 'selected-icon');
-                iconElement.textContent = icon;
+                iconElement.innerHTML = icon;
                 platform.removeChild(platform.firstChild!);
                 platform.appendChild(iconElement);
             }
@@ -210,7 +210,7 @@ export function renderApps() {
                 app.installationStep.buttons.forEach(b => {
                     const b1 = document.createElement(b.fill ? 'md-filled-button' : 'md-filled-tonal-button');
                     b1.setAttribute('data-action', 'install');
-                    b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label![state.locale]}`;
+                    b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || state.string('download')}`;
                     b1.addEventListener('click', () => openLink(b.url!));
                     actions.appendChild(b1);
                 });
