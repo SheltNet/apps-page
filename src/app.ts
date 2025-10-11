@@ -4,6 +4,7 @@ import {byId, escapeHtml, openLink, qsa, toast} from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
 import {MdDialog} from "@material/web/all";
 import type {AppState, PlatformApp, RootConfig, Step} from "./models.ts";
+import {getAppButtonStyle} from "./theme.ts";
 
 export const defaultLocale = 'en';
 export const supportedLocales = ['en', 'ru'];
@@ -159,7 +160,7 @@ export function clearSkeletons() {
 }
 
 function appIconById(id: string) {
-    const map: Record<string, string> = {happ: 'vpn_key', flclash: 'bolt', 'clash-mi': 'electric_bolt'};
+    const map: Record<string, string> = {};
     return map[id] || 'apps';
 }
 
@@ -208,7 +209,7 @@ export function renderApps() {
             if (app.installationStep) {
                 if (!app.installationStep.buttons) return;
                 app.installationStep.buttons.forEach(b => {
-                    const b1 = document.createElement(b.fill ? 'md-filled-button' : 'md-filled-tonal-button');
+                    const b1 = document.createElement(getAppButtonStyle(b.style));
                     b1.setAttribute('data-action', 'install');
                     b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || state.string('download')}`;
                     b1.addEventListener('click', () => openLink(b.url!));
@@ -216,8 +217,8 @@ export function renderApps() {
                 });
             }
 
-            if (app.addSubscriptionStep?.buttons) {
-                const b2 = document.createElement('md-filled-button');
+            if (app.addSubscriptionStep) {
+                const b2 = document.createElement(getAppButtonStyle('filled'));
                 b2.setAttribute('data-action', 'add');
                 b2.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
                 b2.addEventListener('click', () => {
@@ -276,7 +277,7 @@ export async function openSteps(app: PlatformApp) {
         div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
         if (s.buttons) {
             s.buttons.forEach(b => {
-                const btn = document.createElement(b.fill ? 'md-filled-tonal-button' : 'md-filled-button');
+                const btn = document.createElement(getAppButtonStyle(b.style));
                 btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label?.[state.locale] || state.string('open'))}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {

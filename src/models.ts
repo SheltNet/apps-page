@@ -1,7 +1,9 @@
+export type AppButtonStyle = 'filled' | 'tonal' | 'outlined' | 'elevated';
+
 export interface AppButton {
     label?: Record<string, string>;
     url?: string;
-    fill?: boolean;
+    style?: AppButtonStyle;
     deepLink?: boolean;
     icon?: string;
 }

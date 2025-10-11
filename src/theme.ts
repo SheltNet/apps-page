@@ -1,4 +1,5 @@
 import {byId, isHexDark, isTelegram} from './utils';
+import type {AppButtonStyle} from "./models.ts";
 
 export type Theme = 'light' | 'dark';
 export type ThemeMode = 'auto' | 'light' | 'dark';
@@ -119,3 +120,25 @@ export function hookThemeToggle() {
     });
 }
 
+export function getAppButtonStyle(style?: AppButtonStyle): string {
+    if (!style) style = 'tonal';
+
+    let element = 'md-tonal-button';
+
+    switch (style) {
+        case 'filled':
+            element = 'md-filled-button';
+            break;
+        case 'tonal':
+            element = 'md-filled-tonal-button';
+            break;
+        case "elevated":
+            element = 'md-elevated-button';
+            break;
+        case 'outlined':
+            element = 'md-outlined-button';
+            break;
+    }
+
+    return element;
+}
