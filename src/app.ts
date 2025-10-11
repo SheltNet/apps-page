@@ -110,25 +110,17 @@ export async function buildTabs(cfg: RootConfig | null) {
         platform.addEventListener('click', () => {
             const icon = cfg.platforms[k].icon || null;
 
-            if (state.currentPlatform === k) {
-                platform.setAttribute('selected', '');
-                if (icon) {
-                    const iconElement = document.createElement('md-icon');
-                    const icon = cfg.platforms[k].icon || '';
-                    iconElement.setAttribute('slot', 'selected-icon');
-                    iconElement.textContent = icon;
-                    platform.removeChild(platform.firstChild!);
-                    platform.appendChild(iconElement);
-                }
-                return;
-            }
-
             if (icon) {
                 const iconElement = document.createElement('md-icon');
                 iconElement.setAttribute('slot', 'selected-icon');
-                iconElement.textContent = icon;
+                iconElement.innerHTML = icon;
                 platform.removeChild(platform.firstChild!);
                 platform.appendChild(iconElement);
+            }
+
+            if (state.currentPlatform === k) {
+                platform.setAttribute('selected', '');
+                return;
             }
 
             state.currentPlatform = k;
