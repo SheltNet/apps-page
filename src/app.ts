@@ -277,7 +277,7 @@ export async function openSteps(app: PlatformApp) {
         if (s.buttons) {
             s.buttons.forEach(b => {
                 const btn = document.createElement(b.fill ? 'md-filled-tonal-button' : 'md-filled-button');
-                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label ? b.label[state.locale] || 'Open' : 'Open')}`;
+                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label?.[state.locale] || state.string('open'))}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
