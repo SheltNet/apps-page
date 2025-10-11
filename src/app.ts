@@ -8,7 +8,7 @@ export const supportedLocales = ['en', 'ru'];
 export interface AppButton {
     label?: Record<string, string>;
     url?: string;
-    tonal?: boolean;
+    fill?: boolean;
     deepLink?: boolean;
     icon?: string;
 }
@@ -271,7 +271,7 @@ export function renderApps() {
             if (app.installationStep) {
                 if (!app.installationStep.buttons) return;
                 app.installationStep.buttons.forEach(b => {
-                    const b1 = document.createElement('md-filled-tonal-button');
+                    const b1 = document.createElement(b.fill ? 'md-filled-button': 'md-filled-tonal-button');
                     b1.setAttribute('data-action', 'install');
                     b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label![state.locale]}`;
                     b1.addEventListener('click', () => openLink(b.url!));
@@ -339,7 +339,7 @@ export function openSteps(app: PlatformApp) {
         div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
         if (s.buttons) {
             s.buttons.forEach(b => {
-                const btn = document.createElement(b.tonal ? 'md-filled-tonal-button' : 'md-filled-button');
+                const btn = document.createElement(b.fill ? 'md-filled-tonal-button' : 'md-filled-button');
                 btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label ? b.label[state.locale] || 'Open' : 'Open')}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
