@@ -1,71 +1,12 @@
 import '@material/web/all.js';
 import QRCode from 'qrcode';
 import {byId, escapeHtml, openLink, qsa, toast} from './utils';
+import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
+import {MdDialog} from "@material/web/all";
+import type {AppState, PlatformApp, RootConfig, Step} from "./models.ts";
 
 export const defaultLocale = 'en';
 export const supportedLocales = ['en', 'ru'];
-
-export interface AppButton {
-    label?: Record<string, string>;
-    url?: string;
-    fill?: boolean;
-    deepLink?: boolean;
-    icon?: string;
-}
-
-export interface Step {
-    title?: Record<string, string>;
-    description?: Record<string, string>;
-    buttons?: AppButton[];
-}
-
-export interface PlatformApp {
-    id: string;
-    name: string;
-    isFeatured?: boolean;
-    urlScheme?: string;
-    isNeedBase64Encoding?: boolean;
-    installationStep?: Step;
-    additionalBeforeAddSubscriptionStep?: Step;
-    addSubscriptionStep?: Step;
-    additionalAfterAddSubscriptionStep?: Step;
-    connectAndUseStep?: Step;
-}
-
-export interface Platform {
-    name: string;
-    icon: string;
-    apps: PlatformApp[];
-}
-
-export interface Branding {
-    name?: string;
-    logo?: string;
-    supportUrl?: string;
-}
-
-export interface RootConfig {
-    config?: { branding?: Branding };
-    platforms: Record<string, Platform>;
-}
-
-export interface PanelResponse {
-    subscriptionUrl?: string;
-}
-
-export interface Panel {
-    response?: PanelResponse;
-}
-
-interface AppState {
-    config: RootConfig | null;
-    platformKeys: string[];
-    currentPlatform: string | null;
-    panel: Panel | null;
-    loading: boolean;
-    locale: string;
-    translations: any
-}
 
 export const state: AppState = {
     config: null,
@@ -74,16 +15,20 @@ export const state: AppState = {
     panel: null,
     loading: true,
     locale: defaultLocale,
-    translations: {}
+    translations: {},
+
+    string(key: string): string | null {
+        return this.translations[key];
+    }
 };
 
 export async function loadConfig(): Promise<RootConfig | null> {
     try {
-        state.panel = {
-            response: {
-                subscriptionUrl: 'https://shelt.mlgt.ru/api/v1/sub/{}'
-            }
-        }
+        // state.panel = {
+        //     response: {
+        //         subscriptionUrl: 'https://shelt.mlgt.ru/api/v1/sub/{}'
+        //     }
+        // }
 
         const r = await fetch('/app-config.json', {cache: 'no-store'});
         if (r.ok) return await r.json();
@@ -271,7 +216,7 @@ export function renderApps() {
             if (app.installationStep) {
                 if (!app.installationStep.buttons) return;
                 app.installationStep.buttons.forEach(b => {
-                    const b1 = document.createElement(b.fill ? 'md-filled-button': 'md-filled-tonal-button');
+                    const b1 = document.createElement(b.fill ? 'md-filled-button' : 'md-filled-tonal-button');
                     b1.setAttribute('data-action', 'install');
                     b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label![state.locale]}`;
                     b1.addEventListener('click', () => openLink(b.url!));
@@ -282,7 +227,7 @@ export function renderApps() {
             if (app.addSubscriptionStep?.buttons) {
                 const b2 = document.createElement('md-filled-button');
                 b2.setAttribute('data-action', 'add');
-                b2.innerHTML = `<md-icon slot="icon">add_link</md-icon>Add subscription`;
+                b2.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
                 b2.addEventListener('click', () => {
                     const link = buildDeepLink(app);
                     openLink(link);
@@ -292,8 +237,8 @@ export function renderApps() {
 
             const b3 = document.createElement('md-outlined-button');
             b3.setAttribute('data-action', 'steps');
-            b3.innerHTML = '<md-icon slot="icon">menu_book</md-icon>Steps';
-            b3.addEventListener('click', () => openSteps(app));
+            b3.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${state.string('steps')}`;
+            b3.addEventListener('click', () => void openSteps(app));
             actions.appendChild(b3);
 
             card.appendChild(head);
@@ -315,8 +260,8 @@ export function renderApps() {
     }
 }
 
-export function openSteps(app: PlatformApp) {
-    const dlg = byId('stepsDialog') as (HTMLElement & { open: boolean }) | null;
+export async function openSteps(app: PlatformApp) {
+    const dlg = byId('stepsDialog') as MdDialog;
     const titleEl = byId('stepsTitle');
     const host = byId('stepsContent');
     if (!dlg || !titleEl || !host) return;
@@ -356,15 +301,11 @@ export function openSteps(app: PlatformApp) {
         host.appendChild(div);
     });
 
-    (dlg as any).open = true;
+    await dlg.show()
 }
 
 export function buildDeepLink(app: PlatformApp): string {
     const sub = state.panel?.response?.subscriptionUrl ?? '';
-    // if (app.id === 'happ') {
-    //     const crypto = state.panel?.response?;
-    //     if (crypto) return crypto;
-    // }
     const encoded = app.isNeedBase64Encoding
         ? btoa(unescape(encodeURIComponent(sub)))
         : encodeURIComponent(sub);
@@ -372,25 +313,31 @@ export function buildDeepLink(app: PlatformApp): string {
 }
 
 export function renderLinks() {
-    const main = state.panel?.response?.subscriptionUrl ?? '';
+    const subscriptionUrl = state.panel?.response?.subscriptionUrl;
+    if (!subscriptionUrl) {
+        byId('linksSection')?.remove();
+        return;
+    }
+
     byId('copyMainLinkBtn')?.addEventListener('click', async () => {
-        if (navigator.clipboard && main) {
-            await navigator.clipboard.writeText(main);
+        if (navigator.clipboard && subscriptionUrl) {
+            await navigator.clipboard.writeText(subscriptionUrl);
             toast('Copied');
         } else {
             toast('No link');
         }
     });
     byId('qrMainLinkBtn')?.addEventListener('click', () => {
-        if (main) void showQR(main); else toast('No link');
+        if (subscriptionUrl) void showQR(subscriptionUrl);
+        else toast('No link');
     });
 }
 
 export async function showQR(text: string) {
-    const dlg = byId('qrDialog') as (HTMLElement & { open: boolean }) | null;
+    const dlg = byId('qrDialog') as MdDialog;
     const canvas = byId<HTMLCanvasElement>('qrCanvas');
     if (!dlg || !canvas) return;
-    (dlg as any).open = true;
+    await dlg.show();
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     try {
         await QRCode.toCanvas(canvas, text, {width: 256, margin: 1});
@@ -404,13 +351,17 @@ export async function showQR(text: string) {
 }
 
 export async function showLanguageDialog(): Promise<void> {
-    const dlg = byId('languageDialog') as (HTMLElement & { open: boolean }) | null;
+    const dlg = byId('languageDialog') as MdDialog;
     if (!dlg) return;
-    (dlg as any).show();
+    await dlg.show();
 }
 
 export async function initApp() {
     renderSkeletons();
+    await hookContentLoader();
+    addOnLocaleChangedListener(() => {
+        renderApps();
+    });
     state.config = await loadConfig();
     applyBranding(state.config);
     await buildTabs(state.config);

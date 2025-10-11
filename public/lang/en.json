@@ -12,5 +12,7 @@
   "action-copy-link": "Copy link",
   "action-show-qr": "Show QR",
 
-  "button-support": "Support"
+  "support": "Support",
+  "steps": "Steps",
+  "add-subscription": "Add subscription"
 }

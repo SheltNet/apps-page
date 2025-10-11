@@ -4,7 +4,7 @@
       "ru"
     ],
     "branding": {
-      "name": "SheltNet",
+      "name": "SheltNet VPN",
       "logoUrl": "",
       "supportUrl": "https://t.me/sheltnetsupportbot?&text=Здравствуйте, у меня проблема."
     }
@@ -296,39 +296,6 @@
       "icon": "ios",
       "apps": [
         {
-          "id": "sing-box",
-          "name": "sing-box",
-          "isFeatured": false,
-          "urlScheme": "sing-box://import-remote-profile/?url=",
-          "installationStep": {
-            "buttons": [
-              {
-                "url": "https://apps.apple.com/app/sing-box-vt/id6673731168",
-                "label": {
-                  "en": "Open in App Store",
-                  "ru": "Открыть в App Store"
-                }
-              }
-            ],
-            "description": {
-              "en": "Open the page in App Store and install the app. Launch it, in the VPN configuration permission window click Allow and enter your passcode.",
-              "ru": "Откройте страницу в App Store и установите приложение. Запустите его, в окне разрешения VPN-конфигурации нажмите Allow и введите свой пароль."
-            }
-          },
-          "addSubscriptionStep": {
-            "description": {
-              "en": "Click the button below — the app will open and the subscription will be added automatically",
-              "ru": "Нажмите кнопку ниже — приложение откроется, и подписка добавится автоматически."
-            }
-          },
-          "connectAndUseStep": {
-            "description": {
-              "en": "On the main Dashboard page, click the Enabled button to connect to the VPN.",
-              "ru": "На главной странице Dashboard нажми кнопку Enabled для подключения к VPN."
-            }
-          }
-        },
-        {
           "id": "happ",
           "name": "Happ",
           "isFeatured": true,
@@ -368,6 +335,40 @@
             }
           }
         },
+        {
+          "id": "sing-box",
+          "name": "sing-box",
+          "isFeatured": false,
+          "urlScheme": "sing-box://import-remote-profile/?url=",
+          "installationStep": {
+            "buttons": [
+              {
+                "url": "https://apps.apple.com/app/sing-box-vt/id6673731168",
+                "label": {
+                  "en": "Open in App Store",
+                  "ru": "Открыть в App Store"
+                }
+              }
+            ],
+            "description": {
+              "en": "Open the page in App Store and install the app. Launch it, in the VPN configuration permission window click Allow and enter your passcode.",
+              "ru": "Откройте страницу в App Store и установите приложение. Запустите его, в окне разрешения VPN-конфигурации нажмите Allow и введите свой пароль."
+            }
+          },
+          "addSubscriptionStep": {
+            "description": {
+              "en": "Click the button below — the app will open and the subscription will be added automatically",
+              "ru": "Нажмите кнопку ниже — приложение откроется, и подписка добавится автоматически."
+            }
+          },
+          "connectAndUseStep": {
+            "description": {
+              "en": "On the main Dashboard page, click the Enabled button to connect to the VPN.",
+              "ru": "На главной странице Dashboard нажми кнопку Enabled для подключения к VPN."
+            }
+          }
+        },
+        
         {
           "id": "streisand",
           "name": "Streisand",

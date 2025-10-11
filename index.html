@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="theme-color" content="#1f1f1f" id="metaTheme"/>
-    <title>SheltNet</title>
+    <title>SheltNet VPN</title>
 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet">
@@ -21,7 +21,7 @@
     <header id="brand">
         <div id="brand-left">
             <img id="brandLogo" alt="logo" src="" hidden>
-            <div id="brand-title">SheltNet</div>
+            <div id="brand-title">SheltNet VPN</div>
         </div>
         <div id="brand-actions">
             <md-icon-button class="pressable" id="themeToggle" title="Theme" aria-label="Theme">
@@ -30,7 +30,7 @@
             <md-icon-button class="pressable" id="languageButton" tite="Language" aria-label="Language">
                 <md-icon>language</md-icon>
             </md-icon-button>
-            <md-filled-tonal-button id="supportBtn" has-icon="true" data-i18n-key="button-support">
+            <md-filled-tonal-button id="supportBtn" has-icon="true" data-i18n-key="support">
                 <md-icon slot="icon">support_agent</md-icon>
                 Support
             </md-filled-tonal-button>
@@ -62,6 +62,7 @@
             </md-filled-tonal-button>
         </div>
     </section>
+    <section id="footer"></section>
 </main>
 
 <md-dialog id="stepsDialog">
@@ -95,7 +96,7 @@
     <div slot="content" id="languageContent">
         <form id="languageForm">
             <div style="height: 40px">
-                <md-radio id="lang_en" name="language" value="en" style="margin-right: 4px;" checked></md-radio>
+                <md-radio id="lang_en" name="language" value="en" style="margin-right: 4px;"></md-radio>
                 <label for="lang_en" style="cursor: pointer">English</label>
             </div>
             <div style="height: 40px">

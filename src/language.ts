@@ -1,10 +1,15 @@
 import {byId, isTelegram} from "./utils.ts";
-import {defaultLocale, renderApps, state, supportedLocales} from "./app.ts";
+import {defaultLocale, state, supportedLocales} from "./app.ts";
+
+let onLocaleChanged: () => void;
+
+export function addOnLocaleChangedListener(listener: () => void) {
+    onLocaleChanged = listener;
+}
 
 export function setupLanguage() {
     setupLanguageButton();
     setupLanguageDialog();
-    hookContentLoader();
 }
 
 function setupLanguageButton() {
@@ -27,18 +32,26 @@ function setupLanguageDialog() {
     const radios = form.querySelectorAll('md-radio');
     if (!radios || !radios.length) return;
 
+    const localLanguage = localStorage.getItem('language');
+
     radios.forEach(radio => {
+        if (radio.value === localLanguage) {
+            radio.setAttribute('checked', '');
+        }
+
         radio.addEventListener('change', () => {
+            localStorage.setItem('language', radio.value);
             void setLocale(radio.value);
         });
     });
 }
 
-function hookContentLoader() {
+export async function hookContentLoader(): Promise<void> {
     document.addEventListener('DOMContentLoaded', () => {
         const initialLocale =
             supportedOrDefault(browserLocales(true));
         void setLocale(initialLocale);
+        return Promise.resolve();
     });
 }
 
@@ -47,7 +60,7 @@ function isSupported(locale: string) {
 }
 
 function supportedOrDefault(locales: string[]) {
-    return locales.find(isSupported) || defaultLocale;
+    return localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
 }
 
 function browserLocales(languageCodeOnly: boolean = false) {
@@ -63,10 +76,10 @@ async function setLocale(newLocale: string) {
     state.locale = newLocale;
     state.translations = newTranslations;
     translatePage();
-    renderApps();
+    onLocaleChanged();
 }
 
-async function fetchTranslationsFor(newLocale: string): Promise<any> {
+async function fetchTranslationsFor(newLocale: string): Promise<Record<string, string>> {
     const response = await fetch(`/lang/${newLocale}.json`);
     return await response.json();
 }
