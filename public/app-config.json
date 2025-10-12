@@ -65,14 +65,14 @@
           }
         },
         {
-          "id": "flclash",
-          "name": "FlClash",
+          "id": "flclashx",
+          "name": "FlClash X",
           "isFeatured": true,
           "urlScheme": "flclash://install-config?url=",
           "installationStep": {
             "buttons": [
               {
-                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-android-arm64-v8a.apk",
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.2.1/FlClashX-0.2.1-android-arm64-v8a.apk",
                 "label": {
                   "en": "APK",
                   "ru": "APK"
@@ -80,8 +80,8 @@
               }
             ],
             "description": {
-              "en": "Download and install FlClash APK",
-              "ru": "Скачайте и установите FlClash APK"
+              "en": "Download and install FlClash X APK",
+              "ru": "Скачайте и установите FlClash X APK"
             }
           },
           "addSubscriptionStep": {
@@ -102,8 +102,8 @@
               "ru": "Если подписка не добавилась"
             },
             "description": {
-              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
-              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
+              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash X, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
+              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash X перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
             },
             "buttons": []
           }
@@ -154,14 +154,14 @@
       "icon": "desktop_windows",
       "apps": [
         {
-          "id": "flclash",
-          "name": "FlClash",
+          "id": "flclashx",
+          "name": "FlClash X",
           "isFeatured": true,
           "urlScheme": "flclash://install-config?url=",
           "installationStep": {
             "buttons": [
               {
-                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.0.7/FlClashX-0.0.7-windows-amd64-setup.exe"
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.2.1/FlClashX-0.2.1-windows-amd64-setup.exe"
               }
             ],
             "description": {
@@ -187,8 +187,8 @@
               "ru": "Если подписка не добавилась"
             },
             "description": {
-              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
-              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
+              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash X, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
+              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash X перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
             },
             "buttons": []
           }
@@ -262,21 +262,21 @@
           }
         },
         {
-          "id": "flclash",
-          "name": "FlClash",
+          "id": "flclashx",
+          "name": "FlClash X",
           "isFeatured": true,
           "urlScheme": "flclash://install-config?url=",
           "installationStep": {
             "buttons": [
               {
-                "url": "https://github.com/chen08209/FlClash/releases/download/v0.8.90/FlClash-0.8.90-macos-arm64.dmg",
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.2.1/FlClashX-0.2.1-macos-arm64.dmg",
                 "label": {
                   "en": "Download (Apple Silicon)",
                   "ru": "Скачать (Apple Silicon)"
                 }
               },
               {
-                "url": "https://github.com/chen08209/FlClash/releases/download/v0.8.90/FlClash-0.8.90-macos-amd64.dmg",
+                "url": "https://github.com/pluralplay/FlClashX/releases/download/v0.2.1/FlClashX-0.2.1-macos-amd64.dmg",
                 "label": {
                   "en": "Download (Intel)",
                   "ru": "Скачать (Intel)"
@@ -307,8 +307,8 @@
               "ru": "Если подписка не добавилась"
             },
             "description": {
-              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
-              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
+              "en": "If nothing happens after clicking the button, add a subscription manually. Click the Get link button on this page in the upper right corner, copy the link. In FlClash X, go to the Profiles section, click the + button, select the URL, paste your copied link and click Send",
+              "ru": "Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Нажмите на этой страницу кнопку Получить ссылку в правом верхнем углу, скопируйте ссылку. В FlClash X перейдите в раздел Профили, нажмите кнопку +, выберите URL, вставьте вашу скопированную ссылку и нажмите Отправить"
             },
             "buttons": []
           }
