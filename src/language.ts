@@ -1,5 +1,6 @@
-import {byId, isTelegram} from "./utils.ts";
+import {byId, isTelegram, telegramUser} from "./utils.ts";
 import {defaultLocale, state, supportedLocales} from "./app.ts";
+import type {MdDialog} from "@material/web/all";
 
 let onLocaleChanged: () => void;
 
@@ -23,7 +24,7 @@ function setupLanguageButton() {
 }
 
 function setupLanguageDialog() {
-    const dlg = byId('languageDialog') as (HTMLElement & { open: boolean }) | null;
+    const dlg = byId('languageDialog') as MdDialog;
     if (!dlg) return;
 
     const form = byId('languageForm');
@@ -47,13 +48,21 @@ function setupLanguageDialog() {
 }
 
 export async function hookContentLoader(): Promise<void> {
+    if (isTelegram()) {
+        await getAndApplyDefaultLocale();
+        return Promise.resolve();
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        const initialLocale =
-            supportedOrDefault(browserLocales(true));
-        void setLocale(initialLocale);
-        setupLanguage();
+        void getAndApplyDefaultLocale();
         return Promise.resolve();
     });
+}
+
+export async function getAndApplyDefaultLocale() {
+    const initialLocale = supportedOrDefault(browserLocales(true));
+    await setLocale(initialLocale);
+    setupLanguage();
 }
 
 function isSupported(locale: string) {
@@ -61,7 +70,7 @@ function isSupported(locale: string) {
 }
 
 function supportedOrDefault(locales: string[]) {
-    return localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
+    return (isTelegram() ? telegramUser?.language_code : null) || localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
 }
 
 function browserLocales(languageCodeOnly: boolean = false) {
@@ -77,7 +86,7 @@ async function setLocale(newLocale: string) {
     state.locale = newLocale;
     state.translations = newTranslations;
     translatePage();
-    onLocaleChanged();
+    onLocaleChanged?.();
 }
 
 async function fetchTranslationsFor(newLocale: string): Promise<Record<string, string>> {

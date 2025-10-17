@@ -1,10 +1,8 @@
 import {initApp} from './app';
 import {applyThemeFromMode, initTelegramBinding, setupSystemWatcher} from './theme';
 import {setupTelegram} from "./telegram.ts";
-import eruda from 'eruda';
 
 async function bootstrap() {
-    eruda.init();
     initTelegramBinding();
     await setupTelegram();
     setupSystemWatcher();

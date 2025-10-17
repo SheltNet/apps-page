@@ -68,7 +68,7 @@
           "id": "flclashx",
           "name": "FlClash X",
           "isFeatured": true,
-          "urlScheme": "flclash://install-config?url=",
+          "urlScheme": "clash://install-config?url=",
           "installationStep": {
             "buttons": [
               {
@@ -157,7 +157,7 @@
           "id": "flclashx",
           "name": "FlClash X",
           "isFeatured": true,
-          "urlScheme": "flclash://install-config?url=",
+          "urlScheme": "clash://install-config?url=",
           "installationStep": {
             "buttons": [
               {

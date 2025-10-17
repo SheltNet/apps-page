@@ -17,5 +17,7 @@
   "add-subscription": "Add subscription",
   "download": "Download",
   "open": "Open",
-  "settings": "Settings"
+  "settings": "Settings",
+  "copied": "Copied",
+  "sub_url_copied_text": "Subscription url was copied to clipboard"
 }

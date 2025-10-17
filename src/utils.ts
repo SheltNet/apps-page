@@ -1,24 +1,11 @@
-import type {InitData} from "@telegram-apps/sdk";
+import {isTMA, postEvent} from "@telegram-apps/sdk";
 
 export type Nullable<T> = T | null;
 
-declare global {
-    interface Window {
-        Telegram?: {
-            WebApp?: {
-                initData?: InitData,
-                ready(): void;
-                expand?(): void;
-                colorScheme?: 'light' | 'dark';
-                themeParams?: Record<string, string>;
-                isActive: boolean;
-                isExpanded: boolean;
-                viewportHeight: number;
-                onEvent(event: 'themeChanged', cb: () => void): void;
-                openLink?(url: string, opts?: any): void;
-            };
-        };
-    }
+export let telegramUser: any = null;
+
+export function setTelegramUser(user: any) {
+    telegramUser = user;
 }
 
 export function delay(ms: number): Promise<void> {
@@ -36,45 +23,69 @@ export function escapeHtml(value: unknown): string {
 }
 
 export function isTelegram(): boolean {
-    return typeof window !== 'undefined' && !!window.Telegram?.WebApp;
+    try {
+        return isTMA();
+    } catch (e) {
+        return false;
+    }
 }
 
 export function openLink(url: string) {
+    console.log('openLink', url);
     if (isTelegram()) {
-        try {
-            window.Telegram!.WebApp!.openLink?.(url, {try_instant_view: false});
-            return;
-        } catch {
-        }
+        postEvent('web_app_open_link', {url: url})
+    } else {
+        window.open(url, '_blank', 'noopener');
     }
-    window.open(url, '_blank', 'noopener');
+}
+
+export function openTelegramLink(url: string) {
+    console.log('openTelegramLink', url);
+    if (isTelegram()) {
+        postEvent('web_app_open_tg_link', {path_full: url})
+    } else {
+        window.open(url, '_blank', 'noopener');
+    }
 }
 
 export function toast(msg = 'Copied!') {
     const el = byId('toast');
     if (!el) return;
+
     el.textContent = msg;
-    el.style.display = 'block';
+    el.classList.add('visible')
+
     setTimeout(() => {
-        el.style.display = 'none';
-    }, 1400);
+        el.classList.remove('visible');
+    }, 2000);
 }
 
 // ---- color helpers for Telegram theme inference
-export function hexToRgb(hex?: string) {
-    if (!hex) return null;
-    let h = hex.replace('#', '');
-    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-    if (h.length !== 6) return null;
-    const n = parseInt(h, 16);
-    if (Number.isNaN(n)) return null;
-    return {r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255};
+// export function hexToRgb(hex?: string) {
+//     if (!hex) return null;
+//     let h = hex.replace('#', '');
+//     if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+//     if (h.length !== 6) return null;
+//     const n = parseInt(h, 16);
+//     if (Number.isNaN(n)) return null;
+//     return {r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255};
+// }
+//
+// export function isHexDark(hex?: string) {
+//     const rgb = hexToRgb(hex);
+//     if (!rgb) return null;
+//     const L = 0.2126 * (rgb.r / 255) + 0.7152 * (rgb.g / 255) + 0.0722 * (rgb.b / 255);
+//     return L < 0.5;
+// }
+
+export function getCssVar(key: string): string {
+    const rootElement = document.documentElement;
+    const computedStyles = getComputedStyle(rootElement);
+    return computedStyles.getPropertyValue(`--${key}`);
 }
 
-export function isHexDark(hex?: string) {
-    const rgb = hexToRgb(hex);
-    if (!rgb) return null;
-    const L = 0.2126 * (rgb.r / 255) + 0.7152 * (rgb.g / 255) + 0.0722 * (rgb.b / 255);
-    return L < 0.5;
+export function getMaterialColor(key: string): string {
+    const rootElement = document.documentElement;
+    const computedStyles = getComputedStyle(rootElement);
+    return computedStyles.getPropertyValue(`--md-sys-color-${key}`);
 }
-

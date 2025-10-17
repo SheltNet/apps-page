@@ -44,12 +44,8 @@ export interface RootConfig {
     platforms: Record<string, Platform>;
 }
 
-export interface PanelResponse {
-    subscriptionUrl?: string;
-}
-
 export interface Panel {
-    response?: PanelResponse;
+    subscriptionUrl?: string;
 }
 
 export interface AppState {

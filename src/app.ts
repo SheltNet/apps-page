@@ -1,10 +1,10 @@
 import '@material/web/all.js';
-import QRCode from 'qrcode';
-import {byId, escapeHtml, isTelegram, openLink, qsa, toast} from './utils';
+import {byId, escapeHtml, getMaterialColor, isTelegram, openLink, openTelegramLink, qsa, toast} from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
-import {MdDialog} from "@material/web/all";
+import {MdDialog, MdFilledTonalButton} from "@material/web/all";
 import type {AppState, PlatformApp, RootConfig, Step} from "./models.ts";
 import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
+import QRCodeStyling from "qr-code-styling";
 
 export const defaultLocale = 'en';
 export const supportedLocales = ['en', 'ru'];
@@ -25,12 +25,6 @@ export const state: AppState = {
 
 export async function loadConfig(): Promise<RootConfig | null> {
     try {
-        // state.panel = {
-        //     response: {
-        //         subscriptionUrl: 'https://shelt.mlgt.ru/api/v1/sub/{}'
-        //     }
-        // }
-
         const r = await fetch('/app-config.json', {cache: 'no-store'});
         if (r.ok) return await r.json();
     } catch (e) {
@@ -43,10 +37,12 @@ export async function loadConfig(): Promise<RootConfig | null> {
 export function applyBranding(cfg: RootConfig | null) {
     const b = cfg?.config?.branding;
     if (!b) return;
+
     const title = byId('brand-title');
-    if (title && b.name) title.textContent = b.name;
+    if (title && b.name && isTelegram()) title.textContent = b.name;
+
     const img = byId<HTMLImageElement>('brandLogo');
-    if (img && b.logo) {
+    if (img && b.logo && isTelegram()) {
         img.src = b.logo;
         img.hidden = false;
     }
@@ -71,21 +67,28 @@ export function applyBranding(cfg: RootConfig | null) {
         brandActions.appendChild(langBtn);
     }
 
-    if (!byId("supportBtn")) {
-        const support = document.createElement('md-filled-tonal-button');
+    let support = byId("supportBtn")
+
+    if (!support) {
+        if (!isTelegram()) return;
+        support = document.createElement('md-filled-tonal-button');
         support.classList.add('pressable');
         support.id = "supportBtn";
-        support.hasIcon = true;
-        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon>${state.string('support')}`;
-        support.addEventListener('click', () => openLink(b.supportUrl!));
+        (support as MdFilledTonalButton).hasIcon = true;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${state.string('support')}`;
+        support.addEventListener('click', () => openTelegramLink(b.supportUrl!));
         brandActions.appendChild(support);
+    } else {
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${state.string('support')}`;
     }
 }
 
 export async function buildTabs(cfg: RootConfig | null) {
     const platformsWrapper = byId('platformsWrapper');
     if (!platformsWrapper) return;
+
     (platformsWrapper as HTMLElement).innerHTML = '';
+
     const platforms = document.createElement('md-chip-set')
     platforms.id = "platformTabs";
     platformsWrapper.appendChild(platforms);
@@ -196,7 +199,6 @@ export function renderApps() {
 
     const p = state.currentPlatform!;
     const stringPlatform = state.config.platforms[p].name;
-    state.platformKeys
     const apps = state.config.platforms[p]?.apps ?? [];
 
     const doRender = () => {
@@ -212,8 +214,10 @@ export function renderApps() {
 
             const head = document.createElement('div');
             head.className = 'app-head';
+
             const iconBox = document.createElement('div');
             iconBox.className = 'app-icon';
+
             const icon = document.createElement('md-icon');
             icon.textContent = appIconById(app.id);
             iconBox.appendChild(icon);
@@ -227,33 +231,38 @@ export function renderApps() {
             const actions = document.createElement('div');
             actions.className = 'app-actions';
 
-            if (app.installationStep) {
-                if (!app.installationStep.buttons) return;
-                app.installationStep.buttons.forEach(b => {
-                    const b1 = document.createElement(getAppButtonStyle(b.style));
-                    b1.setAttribute('data-action', 'install');
-                    b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || state.string('download')}`;
-                    b1.addEventListener('click', () => openLink(b.url!));
-                    actions.appendChild(b1);
-                });
-            }
+            app.installationStep?.buttons?.forEach((b) => {
+                const b1 = document.createElement(getAppButtonStyle(b.style));
+                b1.setAttribute('data-action', 'install');
+                b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || state.string('download')}`;
+                b1.addEventListener('click', () => {
+                    console.log('jopa', b.url);
+                    openLink(b.url!);
 
-            if (app.addSubscriptionStep) {
-                const b2 = document.createElement(getAppButtonStyle('filled'));
-                b2.setAttribute('data-action', 'add');
-                b2.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
-                b2.addEventListener('click', () => {
+                });
+                actions.appendChild(b1);
+            });
+
+            if (isTelegram() && app.addSubscriptionStep && state.panel?.subscriptionUrl) {
+                const addSubBtn = document.createElement(getAppButtonStyle('filled'));
+                addSubBtn.setAttribute('data-action', 'add');
+                addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
+                addSubBtn.addEventListener('click', () => {
                     const link = buildDeepLink(app);
-                    openLink(link);
+                    const finalLink = `${window.location.origin}/redirect/?redirect_to=${link}`;
+                    console.log('finalLink', finalLink);
+                    openLink(finalLink);
                 });
-                actions.appendChild(b2);
+                actions.appendChild(addSubBtn);
             }
 
-            const b3 = document.createElement('md-outlined-button');
-            b3.setAttribute('data-action', 'steps');
-            b3.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${state.string('steps')}`;
-            b3.addEventListener('click', () => void openSteps(app));
-            actions.appendChild(b3);
+            if (isTelegram()) {
+                const stepsBtn = document.createElement('md-outlined-button');
+                stepsBtn.setAttribute('data-action', 'steps');
+                stepsBtn.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${state.string('steps')}`;
+                stepsBtn.addEventListener('click', () => void openSteps(app));
+                actions.appendChild(stepsBtn);
+            }
 
             card.appendChild(head);
             card.appendChild(actions);
@@ -319,7 +328,7 @@ export async function openSteps(app: PlatformApp) {
 }
 
 export function buildDeepLink(app: PlatformApp): string {
-    const sub = state.panel?.response?.subscriptionUrl ?? '';
+    const sub = state.panel?.subscriptionUrl ?? '';
     const encoded = app.isNeedBase64Encoding
         ? btoa(unescape(encodeURIComponent(sub)))
         : encodeURIComponent(sub);
@@ -327,16 +336,21 @@ export function buildDeepLink(app: PlatformApp): string {
 }
 
 export function renderLinks() {
-    const subscriptionUrl = state.panel?.response?.subscriptionUrl;
+    const subscriptionUrl = state.panel?.subscriptionUrl;
     if (!subscriptionUrl) {
         byId('linksSection')?.remove();
         return;
     }
 
     byId('copyMainLinkBtn')?.addEventListener('click', async () => {
-        if (navigator.clipboard && subscriptionUrl) {
-            await navigator.clipboard.writeText(subscriptionUrl);
-            toast('Copied');
+        if (subscriptionUrl) {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(subscriptionUrl);
+            } else {
+                copyToClipboardTelegram(subscriptionUrl);
+            }
+
+            toast(state.string('copied')!);
         } else {
             toast('No link');
         }
@@ -347,14 +361,47 @@ export function renderLinks() {
     });
 }
 
+function copyToClipboardTelegram(text: string) {
+    const tempInput = document.createElement("textarea");
+    tempInput.value = text;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    document.execCommand("copy");
+    document.body.removeChild(tempInput);
+}
+
 export async function showQR(text: string) {
     const dlg = byId('qrDialog') as MdDialog;
-    const canvas = byId<HTMLCanvasElement>('qrCanvas');
+    const canvas = byId<HTMLCanvasElement>('canvasContainer');
     if (!dlg || !canvas) return;
-    await dlg.show();
+
+    canvas.innerHTML = '';
+
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     try {
-        await QRCode.toCanvas(canvas, text, {width: 256, margin: 1});
+        const qrCode = new QRCodeStyling({
+            width: 256,
+            height: 256,
+            data: text,
+            type: 'canvas',
+            cornersSquareOptions: {
+                type: "extra-rounded"
+            },
+            dotsOptions: {
+                color: getMaterialColor('primary'),
+                type: "extra-rounded"
+            },
+            backgroundOptions: {
+                color: getMaterialColor('surface-container-high'),
+            },
+            margin: 1,
+            qrOptions: {
+                errorCorrectionLevel: "H"
+            }
+        });
+
+        qrCode.append(canvas);
+        await dlg.show();
     } catch (e) {
         console.error(e);
         const m = document.createElement('div');
@@ -373,11 +420,11 @@ export async function showLanguageDialog(): Promise<void> {
 export async function initApp() {
     renderSkeletons();
     await hookContentLoader();
+    state.config = await loadConfig();
     addOnLocaleChangedListener(() => {
         renderApps();
         applyBranding(state.config);
     });
-    state.config = await loadConfig();
     applyBranding(state.config);
     hookThemeToggle();
     await buildTabs(state.config);
