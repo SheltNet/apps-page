@@ -36,7 +36,7 @@ export interface Platform {
 export interface Branding {
     name?: string;
     logo?: string;
-    supportUrl?: string;
+    supportUrl: string;
 }
 
 export interface RootConfig {

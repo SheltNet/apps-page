@@ -1,10 +1,10 @@
 import '@material/web/all.js';
 import QRCode from 'qrcode';
-import {byId, escapeHtml, openLink, qsa, toast} from './utils';
+import {byId, escapeHtml, isTelegram, openLink, qsa, toast} from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
 import {MdDialog} from "@material/web/all";
 import type {AppState, PlatformApp, RootConfig, Step} from "./models.ts";
-import {getAppButtonStyle} from "./theme.ts";
+import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 
 export const defaultLocale = 'en';
 export const supportedLocales = ['en', 'ru'];
@@ -50,15 +50,36 @@ export function applyBranding(cfg: RootConfig | null) {
         img.src = b.logo;
         img.hidden = false;
     }
-    const support = byId('supportBtn');
-    if (support && b.supportUrl) {
-        (support as HTMLElement).style.display = '';
-        support.addEventListener('click', () => openLink(b.supportUrl!));
+
+    const brandActions = byId("brand-actions");
+    if (!brandActions) return;
+
+    if (!isTelegram() && !byId('themeBtn')) {
+        const themeBtn = document.createElement('md-icon-button');
+        themeBtn.classList.add('pressable');
+        themeBtn.id = 'themeBtn';
+        themeBtn.innerHTML = '<md-icon>brightness_auto</md-icon>';
+        brandActions.appendChild(themeBtn);
     }
 
-    const langBtn = byId('languageButton');
-    if (!langBtn) return;
-    langBtn.addEventListener('click', () => showLanguageDialog());
+    if (!isTelegram() && !byId("langBtn")) {
+        const langBtn = document.createElement('md-icon-button');
+        langBtn.classList.add('pressable');
+        langBtn.id = "langBtn";
+        langBtn.innerHTML = '<md-icon>language</md-icon>';
+        langBtn.addEventListener('click', () => void showLanguageDialog());
+        brandActions.appendChild(langBtn);
+    }
+
+    if (!byId("supportBtn")) {
+        const support = document.createElement('md-filled-tonal-button');
+        support.classList.add('pressable');
+        support.id = "supportBtn";
+        support.hasIcon = true;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon>${state.string('support')}`;
+        support.addEventListener('click', () => openLink(b.supportUrl!));
+        brandActions.appendChild(support);
+    }
 }
 
 export async function buildTabs(cfg: RootConfig | null) {
@@ -354,9 +375,11 @@ export async function initApp() {
     await hookContentLoader();
     addOnLocaleChangedListener(() => {
         renderApps();
+        applyBranding(state.config);
     });
     state.config = await loadConfig();
     applyBranding(state.config);
+    hookThemeToggle();
     await buildTabs(state.config);
     renderApps();
     renderLinks();

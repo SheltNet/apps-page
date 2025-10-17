@@ -7,6 +7,13 @@ export default defineConfig({
     },
     server: {
         port: 5173,
-        host: true
+        host: true,
+        cors: {
+            origin: '*',
+            methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+            allowedHeaders: ['*'],
+            exposedHeaders: ['*'],
+            credentials: true,
+        }
     }
 });

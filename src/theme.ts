@@ -93,7 +93,7 @@ export function setupSystemWatcher() {
 }
 
 export function updateThemeToggleIcon() {
-    const btn = byId('themeToggle');
+    const btn = byId('themeBtn');
     if (!btn) return;
     const icons: Record<ThemeMode, string> = {
         auto: 'brightness_auto', light: 'wb_sunny', dark: 'brightness_2',
@@ -105,7 +105,7 @@ export function updateThemeToggleIcon() {
 }
 
 export function hookThemeToggle() {
-    const btn = byId('themeToggle');
+    const btn = byId('themeBtn');
     if (!btn) return;
 
     if (isTelegram()) {

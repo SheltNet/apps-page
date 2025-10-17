@@ -9,12 +9,19 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.8.1",
     "@types/qrcode": "^1.5.5",
     "typescript": "~5.9.3",
     "vite": "^7.1.10"
   },
   "dependencies": {
     "@material/web": "^2.4.0",
+    "@telegram-apps/init-data-node": "^2.0.10",
+    "@telegram-apps/sdk": "^3.11.8",
+    "axios": "^1.12.2",
+    "eruda": "^3.4.3",
+    "express": "^5.1.0",
     "qrcode": "^1.5.4"
   }
 }

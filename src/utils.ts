@@ -1,14 +1,20 @@
+import type {InitData} from "@telegram-apps/sdk";
+
 export type Nullable<T> = T | null;
 
 declare global {
     interface Window {
         Telegram?: {
             WebApp?: {
+                initData?: InitData,
                 ready(): void;
                 expand?(): void;
                 colorScheme?: 'light' | 'dark';
                 themeParams?: Record<string, string>;
-                onEvent?(event: 'themeChanged', cb: () => void): void;
+                isActive: boolean;
+                isExpanded: boolean;
+                viewportHeight: number;
+                onEvent(event: 'themeChanged', cb: () => void): void;
                 openLink?(url: string, opts?: any): void;
             };
         };
