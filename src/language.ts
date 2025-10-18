@@ -1,5 +1,5 @@
 import {byId, isTelegram, telegramUser} from "./utils.ts";
-import {defaultLocale, state, supportedLocales} from "./app.ts";
+import {state} from "./app.ts";
 import type {MdDialog} from "@material/web/all";
 
 let onLocaleChanged: () => void;
@@ -67,11 +67,11 @@ export async function getAndApplyDefaultLocale() {
 }
 
 function isSupported(locale: string) {
-    return supportedLocales.indexOf(locale) > -1;
+    return state.supportedLocales.indexOf(locale) > -1;
 }
 
 function supportedOrDefault(locales: string[]) {
-    return localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
+    return localStorage.getItem('language') || locales.find(isSupported) || state.defaultLocale;
 }
 
 function browserLocales(languageCodeOnly: boolean = false) {
@@ -102,6 +102,6 @@ function translatePage() {
 }
 
 function translateElement(element: any) {
-    const key = element.getAttribute("data-i18n-key") || defaultLocale;
+    const key = element.getAttribute("data-i18n-key") || state.defaultLocale;
     element.innerText = state.translations[key];
 }

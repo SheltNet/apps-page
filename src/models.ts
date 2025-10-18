@@ -36,26 +36,20 @@ export interface Platform {
 export interface Branding {
     name?: string;
     logo?: string;
-    supportUrl: string;
-}
-
-export interface RootConfig {
-    config?: { branding?: Branding };
-    platforms: Record<string, Platform>;
-}
-
-export interface Panel {
-    subscriptionUrl?: string;
+    supportUrl?: string;
 }
 
 export interface AppState {
-    config: RootConfig | null;
+    branding: Branding;
+    platforms: Record<string, Platform>;
     platformKeys: string[];
     currentPlatform: string | null;
-    panel: Panel | null;
+    subscriptionUrl?: string;
     loading: boolean;
     locale: string;
     translations: Record<string, string>;
+    supportedLocales: string[];
+    defaultLocale: string;
 
     string(key: string): string | null;
 }

@@ -2,41 +2,21 @@ import '@material/web/all.js';
 import {byId, escapeHtml, getMaterialColor, isTelegram, openLink, openTelegramLink, qsa, toast} from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
 import {MdDialog, MdFilledTonalButton} from "@material/web/all";
-import type {AppState, PlatformApp, RootConfig, Step} from "./models.ts";
+import type {AppState, PlatformApp, Step} from "./models.ts";
 import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 import QRCodeStyling from "qr-code-styling";
 
-export const defaultLocale = 'en';
-export const supportedLocales = ['en', 'ru'];
-
-export const state: AppState = {
-    config: null,
-    platformKeys: [],
-    currentPlatform: null,
-    panel: null,
-    loading: true,
-    locale: defaultLocale,
-    translations: {},
-
-    string(key: string): string | null {
-        return this.translations[key];
+declare global {
+    // noinspection JSUnusedGlobalSymbols
+    interface Window {
+        __STATE__?: AppState;
     }
-};
-
-export async function loadConfig(): Promise<RootConfig | null> {
-    try {
-        const r = await fetch('/app-config.json', {cache: 'no-store'});
-        if (r.ok) return await r.json();
-    } catch (e) {
-        console.error(e);
-    }
-
-    return null;
 }
 
-export function applyBranding(cfg: RootConfig | null) {
-    const b = cfg?.config?.branding;
-    if (!b) return;
+export const state: AppState = window.__STATE__!;
+
+export function applyBranding() {
+    const b = state.branding;
 
     const title = byId('brand-title');
     if (title && b.name && isTelegram()) title.textContent = b.name;
@@ -70,7 +50,7 @@ export function applyBranding(cfg: RootConfig | null) {
     let support = byId("supportBtn")
 
     if (!support) {
-        if (!isTelegram()) return;
+        if (!isTelegram() || !b.supportUrl) return;
         support = document.createElement('md-filled-tonal-button');
         support.classList.add('pressable');
         support.id = "supportBtn";
@@ -83,7 +63,7 @@ export function applyBranding(cfg: RootConfig | null) {
     }
 }
 
-export async function buildTabs(cfg: RootConfig | null) {
+export async function buildTabs() {
     const platformsWrapper = byId('platformsWrapper');
     if (!platformsWrapper) return;
 
@@ -94,9 +74,9 @@ export async function buildTabs(cfg: RootConfig | null) {
     platformsWrapper.appendChild(platforms);
 
     (platforms as HTMLElement).innerHTML = '';
-    if (!cfg?.platforms) return;
+    if (!state.platforms) return;
 
-    state.platformKeys = Object.keys(cfg.platforms);
+    state.platformKeys = Object.keys(state.platforms);
     const saved = localStorage.getItem('platform') || '';
     const ua = navigator.userAgent.toLowerCase();
     const guess =
@@ -113,12 +93,12 @@ export async function buildTabs(cfg: RootConfig | null) {
     state.platformKeys.forEach((k) => {
         const platform = document.createElement('md-filter-chip');
         const iconElement = document.createElement('md-icon');
-        const icon = cfg.platforms[k].icon || null;
+        const icon = state.platforms[k].icon || null;
         iconElement.setAttribute('slot', 'selected-icon');
         iconElement.textContent = icon;
         platform.appendChild(iconElement);
 
-        const label = cfg.platforms[k].name || k;
+        const label = state.platforms[k].name || k;
         platform.setAttribute('label', label);
         platform.textContent = label;
 
@@ -133,7 +113,7 @@ export async function buildTabs(cfg: RootConfig | null) {
             }
         }
         platform.addEventListener('click', () => {
-            const icon = cfg.platforms[k].icon || null;
+            const icon = state.platforms[k].icon || null;
 
             if (icon) {
                 const iconElement = document.createElement('md-icon');
@@ -192,14 +172,14 @@ export function renderApps() {
     const grid = byId('appsGrid');
     if (!grid) return;
 
-    if (!state.config?.platforms) {
+    if (!state.platforms) {
         grid.innerHTML = '<div class="muted">No config found.</div>';
         return;
     }
 
     const p = state.currentPlatform!;
-    const stringPlatform = state.config.platforms[p].name;
-    const apps = state.config.platforms[p]?.apps ?? [];
+    const stringPlatform = state.platforms[p].name;
+    const apps = state.platforms[p]?.apps ?? [];
 
     const doRender = () => {
         grid.innerHTML = '';
@@ -243,7 +223,7 @@ export function renderApps() {
                 actions.appendChild(b1);
             });
 
-            if (isTelegram() && app.addSubscriptionStep && state.panel?.subscriptionUrl) {
+            if (isTelegram() && app.addSubscriptionStep && state.subscriptionUrl) {
                 const addSubBtn = document.createElement(getAppButtonStyle('filled'));
                 addSubBtn.setAttribute('data-action', 'add');
                 addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
@@ -328,7 +308,7 @@ export async function openSteps(app: PlatformApp) {
 }
 
 export function buildDeepLink(app: PlatformApp): string {
-    const sub = state.panel?.subscriptionUrl ?? '';
+    const sub = state.subscriptionUrl || '';
     const encoded = app.isNeedBase64Encoding
         ? btoa(unescape(encodeURIComponent(sub)))
         : encodeURIComponent(sub);
@@ -336,7 +316,7 @@ export function buildDeepLink(app: PlatformApp): string {
 }
 
 export function renderLinks() {
-    const subscriptionUrl = state.panel?.subscriptionUrl;
+    const subscriptionUrl = state.subscriptionUrl;
     if (!subscriptionUrl) {
         byId('linksSection')?.remove();
         return;
@@ -420,14 +400,13 @@ export async function showLanguageDialog(): Promise<void> {
 export async function initApp() {
     renderSkeletons();
     await hookContentLoader();
-    state.config = await loadConfig();
     addOnLocaleChangedListener(() => {
         renderApps();
-        applyBranding(state.config);
+        applyBranding();
     });
-    applyBranding(state.config);
+    applyBranding();
     hookThemeToggle();
-    await buildTabs(state.config);
+    await buildTabs();
     renderApps();
     renderLinks();
     clearSkeletons();
