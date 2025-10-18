@@ -58,7 +58,7 @@ export function applyBranding(cfg: RootConfig | null) {
         brandActions.appendChild(themeBtn);
     }
 
-    if (!isTelegram() && !byId("langBtn")) {
+    if (!byId("langBtn")) {
         const langBtn = document.createElement('md-icon-button');
         langBtn.classList.add('pressable');
         langBtn.id = "langBtn";

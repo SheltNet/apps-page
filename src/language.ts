@@ -17,7 +17,7 @@ function setupLanguageButton() {
     const btn = byId('languageButton');
     if (!btn) return;
 
-    if (isTelegram()) {
+    if (isTelegram() && telegramUser?.language_code) {
         btn.remove();
         return;
     }
@@ -60,7 +60,8 @@ export async function hookContentLoader(): Promise<void> {
 }
 
 export async function getAndApplyDefaultLocale() {
-    const initialLocale = supportedOrDefault(browserLocales(true));
+    const initialLocale = (isTelegram() ? telegramUser?.language_code : null) ||
+        supportedOrDefault(browserLocales(true));
     await setLocale(initialLocale);
     setupLanguage();
 }
@@ -70,7 +71,7 @@ function isSupported(locale: string) {
 }
 
 function supportedOrDefault(locales: string[]) {
-    return (isTelegram() ? telegramUser?.language_code : null) || localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
+    return localStorage.getItem('language') || locales.find(isSupported) || defaultLocale;
 }
 
 function browserLocales(languageCodeOnly: boolean = false) {
