@@ -12,7 +12,7 @@
     "@types/express": "^5.0.3",
     "@types/node": "^24.8.1",
     "typescript": "~5.9.3",
-    "vite": "^7.1.10"
+    "vite": "^7.1.12"
   },
   "dependencies": {
     "@material/material-color-utilities": "^0.3.0",
