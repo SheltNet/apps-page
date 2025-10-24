@@ -1,6 +1,6 @@
 import {byId, isTelegram} from './utils';
 import type {AppButtonStyle} from "./models.ts";
-import {on} from "@telegram-apps/sdk";
+import {on} from "@tma.js/sdk";
 
 export type Theme = 'light' | 'dark';
 export type ThemeMode = 'auto' | 'light' | 'dark';

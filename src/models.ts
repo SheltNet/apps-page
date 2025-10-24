@@ -50,6 +50,4 @@ export interface AppState {
     translations: Record<string, string>;
     supportedLocales: string[];
     defaultLocale: string;
-
-    string(key: string): string | null;
 }

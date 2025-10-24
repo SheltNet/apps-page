@@ -1,5 +1,5 @@
-import {postEvent} from '@telegram-apps/sdk'
 import {isTelegram} from "./utils.ts";
+import {postEvent} from "@tma.js/bridge";
 
 export async function setupTelegram() {
     if (!isTelegram()) return;

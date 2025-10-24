@@ -5,6 +5,9 @@ import {MdDialog, MdFilledTonalButton} from "@material/web/all";
 import type {AppState, PlatformApp, Step} from "./models.ts";
 import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 import QRCodeStyling from "qr-code-styling";
+import axios from "axios";
+import {retrieveRawInitData} from "@tma.js/bridge";
+import {InitData} from "@tma.js/sdk";
 
 declare global {
     // noinspection JSUnusedGlobalSymbols
@@ -13,7 +16,20 @@ declare global {
     }
 }
 
-export const state: AppState = window.__STATE__!;
+export function readState(id = "__STATE__"): AppState | null {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    try {
+        const data: AppState = JSON.parse(el.textContent || "null");
+        el.remove();
+        window.__STATE__ = data;
+        return data;
+    } catch {
+        return null;
+    }
+}
+
+export let state: AppState = readState()!;
 
 export function applyBranding() {
     const b = state.branding;
@@ -55,12 +71,16 @@ export function applyBranding() {
         support.classList.add('pressable');
         support.id = "supportBtn";
         (support as MdFilledTonalButton).hasIcon = true;
-        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${state.string('support')}`;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support')}`;
         support.addEventListener('click', () => openTelegramLink(b.supportUrl!));
         brandActions.appendChild(support);
     } else {
-        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${state.string('support')}`;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support')}`;
     }
+}
+
+export function string(key: string): string | null {
+    return state.translations[key];
 }
 
 export async function buildTabs() {
@@ -214,7 +234,7 @@ export function renderApps() {
             app.installationStep?.buttons?.forEach((b) => {
                 const b1 = document.createElement(getAppButtonStyle(b.style));
                 b1.setAttribute('data-action', 'install');
-                b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || state.string('download')}`;
+                b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || string('download')}`;
                 b1.addEventListener('click', () => {
                     console.log('jopa', b.url);
                     openLink(b.url!);
@@ -226,10 +246,10 @@ export function renderApps() {
             if (isTelegram() && app.addSubscriptionStep && state.subscriptionUrl) {
                 const addSubBtn = document.createElement(getAppButtonStyle('filled'));
                 addSubBtn.setAttribute('data-action', 'add');
-                addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${state.string('add-subscription')}`;
+                addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${string('add-subscription')}`;
                 addSubBtn.addEventListener('click', () => {
                     const link = buildDeepLink(app);
-                    const finalLink = `${window.location.origin}/redirect/?redirect_to=${link}`;
+                    const finalLink = `${window.location.origin}/redirect/?url=${link}`;
                     console.log('finalLink', finalLink);
                     openLink(finalLink);
                 });
@@ -239,7 +259,7 @@ export function renderApps() {
             if (isTelegram()) {
                 const stepsBtn = document.createElement('md-outlined-button');
                 stepsBtn.setAttribute('data-action', 'steps');
-                stepsBtn.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${state.string('steps')}`;
+                stepsBtn.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${string('steps')}`;
                 stepsBtn.addEventListener('click', () => void openSteps(app));
                 actions.appendChild(stepsBtn);
             }
@@ -288,7 +308,7 @@ export async function openSteps(app: PlatformApp) {
         if (s.buttons) {
             s.buttons.forEach(b => {
                 const btn = document.createElement(getAppButtonStyle(b.style));
-                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label?.[state.locale] || state.string('open'))}`;
+                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label?.[state.locale] || string('open'))}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
@@ -330,7 +350,7 @@ export function renderLinks() {
                 copyToClipboardTelegram(subscriptionUrl);
             }
 
-            toast(state.string('copied')!);
+            toast(string('copied')!);
         } else {
             toast('No link');
         }
@@ -400,6 +420,40 @@ export async function showLanguageDialog(): Promise<void> {
 export async function initApp() {
     renderSkeletons();
     await hookContentLoader();
+
+    if (isTelegram()) {
+        const initDataRaw = retrieveRawInitData();
+        console.log('initDataRaw', initDataRaw);
+        const userResponse = await axios.get<InitData>(
+            "/auth",
+            {headers: {Authorization: `tma ${initDataRaw}`}}
+        );
+        console.log('userResponse', userResponse);
+        const subResponse = await axios.get<string>(
+            `/sub`,
+            {headers: {Authorization: `tma ${initDataRaw}`}}
+        );
+        console.log('subResponse', subResponse);
+
+        state.subscriptionUrl = subResponse.data;
+    }
+
+    const platformKeys = Object.keys(state.platforms);
+    const saved = localStorage.getItem('platform') || '';
+    const ua = navigator.userAgent.toLowerCase();
+    const guess =
+        ua.includes('android') ? 'android' :
+            (ua.includes('iphone') || ua.includes('ipad')) ? 'ios' :
+                ua.includes('mac') ? 'macos' :
+                    ua.includes('win') ? 'windows' :
+                        platformKeys[0];
+
+    const currentPlatform = platformKeys.includes(saved) ? saved :
+        (platformKeys.includes(guess) ? guess : platformKeys[0]);
+
+    state.platformKeys = platformKeys;
+    state.currentPlatform = currentPlatform;
+
     addOnLocaleChangedListener(() => {
         renderApps();
         applyBranding();

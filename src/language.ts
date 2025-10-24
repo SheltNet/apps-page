@@ -48,14 +48,16 @@ function setupLanguageDialog() {
 }
 
 export async function hookContentLoader(): Promise<void> {
-    if (isTelegram()) {
-        await getAndApplyDefaultLocale();
-        return Promise.resolve();
-    }
+    return new Promise(async (resolve) => {
+        if (isTelegram()) {
+            await getAndApplyDefaultLocale();
+            return resolve();
+        }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        void getAndApplyDefaultLocale();
-        return Promise.resolve();
+        document.addEventListener('DOMContentLoaded', async () => {
+            await getAndApplyDefaultLocale();
+            return resolve();
+        });
     });
 }
 
@@ -67,7 +69,7 @@ export async function getAndApplyDefaultLocale() {
 }
 
 function isSupported(locale: string) {
-    return state.supportedLocales.indexOf(locale) > -1;
+    return state.supportedLocales.includes(locale);
 }
 
 function supportedOrDefault(locales: string[]) {

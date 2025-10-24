@@ -1,4 +1,4 @@
-import {isTMA, postEvent} from "@telegram-apps/sdk";
+import {isTMA, postEvent} from "@tma.js/bridge";
 
 export type Nullable<T> = T | null;
 
