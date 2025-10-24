@@ -7,7 +7,7 @@ import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 import QRCodeStyling from "qr-code-styling";
 import axios from "axios";
 import {retrieveRawInitData} from "@tma.js/bridge";
-import {InitData} from "@tma.js/sdk";
+import type {InitData} from "@tma.js/sdk";
 
 declare global {
     // noinspection JSUnusedGlobalSymbols
