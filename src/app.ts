@@ -248,10 +248,9 @@ export function renderApps() {
                 addSubBtn.setAttribute('data-action', 'add');
                 addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${string('add-subscription')}`;
                 addSubBtn.addEventListener('click', () => {
-                    const link = buildDeepLink(app);
-                    const finalLink = `${window.location.origin}/redirect/?redirectUrl=${link}`;
-                    console.log('finalLink', finalLink);
-                    openLink(finalLink);
+                    const link = redirectLink(buildDeepLink(app));
+                    console.log('link', link);
+                    openLink(link);
                 });
                 actions.appendChild(addSubBtn);
             }
@@ -319,7 +318,7 @@ export async function openSteps(app: PlatformApp) {
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
-                        const link = buildDeepLink(app);
+                        const link = redirectLink(buildDeepLink(app));
                         openLink(link);
                     } else if (b.url) {
                         openLink(b.url);
@@ -332,6 +331,10 @@ export async function openSteps(app: PlatformApp) {
     });
 
     await dlg.show()
+}
+
+export function redirectLink(link: string): string {
+    return `${window.location.origin}/redirect/?redirectUrl=${link}`;
 }
 
 export function buildDeepLink(app: PlatformApp): string {
