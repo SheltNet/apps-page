@@ -249,7 +249,7 @@ export function renderApps() {
                 addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${string('add-subscription')}`;
                 addSubBtn.addEventListener('click', () => {
                     const link = buildDeepLink(app);
-                    const finalLink = `${window.location.origin}/redirect/?url=${link}`;
+                    const finalLink = `${window.location.origin}/redirect/?redirectUrl=${link}`;
                     console.log('finalLink', finalLink);
                     openLink(finalLink);
                 });
