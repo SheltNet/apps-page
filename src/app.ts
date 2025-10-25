@@ -295,7 +295,7 @@ export async function openSteps(app: PlatformApp) {
     const blocks: Step[] = [];
     if (app.installationStep) blocks.push(app.installationStep);
     if (app.additionalBeforeAddSubscriptionStep) blocks.push(app.additionalBeforeAddSubscriptionStep);
-    if (app.addSubscriptionStep) blocks.push(app.addSubscriptionStep);
+    if (state.subscriptionUrl && app.addSubscriptionStep) blocks.push(app.addSubscriptionStep);
     if (app.additionalAfterAddSubscriptionStep) blocks.push(app.additionalAfterAddSubscriptionStep);
     if (app.connectAndUseStep) blocks.push(app.connectAndUseStep);
 
@@ -329,10 +329,11 @@ export async function openSteps(app: PlatformApp) {
 
 export function buildDeepLink(app: PlatformApp): string {
     const sub = state.subscriptionUrl || '';
-    const encoded = app.isNeedBase64Encoding
-        ? btoa(unescape(encodeURIComponent(sub)))
-        : encodeURIComponent(sub);
-    return (app.urlScheme || '') + encoded;
+    // const encoded = app.isNeedBase64Encoding
+    //     ? btoa(unescape(encodeURIComponent(sub)))
+    //     : encodeURIComponent(sub);
+    // return (app.urlScheme || '') + encoded;
+    return (app.urlScheme || '') + sub;
 }
 
 export function renderLinks() {
