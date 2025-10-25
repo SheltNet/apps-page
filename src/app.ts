@@ -295,7 +295,10 @@ export async function openSteps(app: PlatformApp) {
     const blocks: Step[] = [];
     if (app.installationStep) blocks.push(app.installationStep);
     if (app.additionalBeforeAddSubscriptionStep) blocks.push(app.additionalBeforeAddSubscriptionStep);
-    if (state.subscriptionUrl && app.addSubscriptionStep) blocks.push(app.addSubscriptionStep);
+    if (isTelegram() && state.subscriptionUrl && app.addSubscriptionStep) blocks.push({
+        description: app.addSubscriptionStep.description,
+        buttons: [{deepLink: true}]
+    });
     if (app.additionalAfterAddSubscriptionStep) blocks.push(app.additionalAfterAddSubscriptionStep);
     if (app.connectAndUseStep) blocks.push(app.connectAndUseStep);
 
@@ -307,8 +310,12 @@ export async function openSteps(app: PlatformApp) {
         div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
         if (s.buttons) {
             s.buttons.forEach(b => {
-                const btn = document.createElement(getAppButtonStyle(b.style));
-                btn.innerHTML = `<md-icon slot="icon">open_in_new</md-icon>${escapeHtml(b.label?.[state.locale] || string('open'))}`;
+                const sub = !!b.deepLink && !b.label && !b.url && !b.style && !b.icon;
+
+                const btn = document.createElement(getAppButtonStyle(sub ? "filled" : b.style));
+                btn.innerHTML = `<md-icon slot="icon">${sub ? 'add_link' : 'open_in_new'}</md-icon>${
+                    escapeHtml(sub ? string('add-subscription') : (b.label?.[state.locale] || string('open')))
+                }`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
