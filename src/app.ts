@@ -457,7 +457,8 @@ export async function initApp() {
             (ua.includes('iphone') || ua.includes('ipad')) ? 'ios' :
                 ua.includes('mac') ? 'macos' :
                     ua.includes('win') ? 'windows' :
-                        platformKeys[0];
+                        ua.includes('linux') ? 'linux' :
+                            platformKeys[0];
 
     const currentPlatform = platformKeys.includes(saved) ? saved :
         (platformKeys.includes(guess) ? guess : platformKeys[0]);
