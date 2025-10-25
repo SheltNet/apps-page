@@ -8,7 +8,10 @@ export interface AppButton {
     icon?: string;
 }
 
+export type StepType = 'install' | 'before_subscription' | 'subscription' | 'after_subscription' | 'use';
+
 export interface Step {
+    type: StepType;
     title?: Record<string, string>;
     description?: Record<string, string>;
     buttons?: AppButton[];

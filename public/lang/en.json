@@ -2,7 +2,7 @@
   "section-apps-title": "Apps",
   "section-links-title": "Subscription",
 
-  "dialog-steps-title": "Steps",
+  "dialog-steps-title": "Setup steps",
   "dialog-qr-code-title": "QR Code",
   "dialog-language-title": "Language",
 
@@ -10,14 +10,18 @@
 
   "action-close": "Close",
   "action-copy-link": "Copy",
-  "action-show-qr": "Show QR",
+  "action-show-qr": "QR-Code",
 
   "support": "Support",
-  "steps": "Steps",
+  "steps": "Setup steps",
   "add-subscription": "Add subscription",
   "download": "Download",
   "open": "Open",
   "settings": "Settings",
   "copied": "Copied",
-  "sub_url_copied_text": "Subscription url was copied to clipboard"
+  "sub_url_copied_text": "Subscription url was copied to clipboard",
+
+  "step-install": "Installing",
+  "step-subscription": "Adding subscription",
+  "step-use": "Using"
 }

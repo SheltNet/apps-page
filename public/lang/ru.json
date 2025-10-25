@@ -10,14 +10,18 @@
 
   "action-close": "Закрыть",
   "action-copy-link": "Скопировать",
-  "action-show-qr": "Показать QR",
+  "action-show-qr": "QR-код",
 
   "support": "Поддержка",
-  "steps": "Шаги",
+  "steps": "Шаги настройки",
   "add-subscription": "Добавить подписку",
   "download": "Скачать",
   "open": "Открыть",
   "settings": "Настройки",
   "copied": "Скопировано",
-  "sub_url_copied_text": "Ссылка на подписку скопирована в буфер обмена"
+  "sub_url_copied_text": "Ссылка на подписку скопирована в буфер обмена",
+
+  "step-install": "Скачивание",
+  "step-subscription": "Добавление подписки",
+  "step-use": "Использование"
 }

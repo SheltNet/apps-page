@@ -292,29 +292,60 @@ export async function openSteps(app: PlatformApp) {
     host.innerHTML = '';
 
     const blocks: Step[] = [];
-    if (app.installationStep) blocks.push(app.installationStep);
-    if (app.additionalBeforeAddSubscriptionStep) blocks.push(app.additionalBeforeAddSubscriptionStep);
-    if (isTelegram() && state.subscriptionUrl && app.addSubscriptionStep) blocks.push({
-        description: app.addSubscriptionStep.description,
-        buttons: [{deepLink: true}]
-    });
-    if (app.additionalAfterAddSubscriptionStep) blocks.push(app.additionalAfterAddSubscriptionStep);
-    if (app.connectAndUseStep) blocks.push(app.connectAndUseStep);
+
+    if (app.installationStep) {
+        blocks.push({...app.installationStep, type: "install"});
+    }
+
+    if (app.additionalBeforeAddSubscriptionStep) {
+        blocks.push({...app.additionalBeforeAddSubscriptionStep, type: "before_subscription"});
+    }
+
+    if (isTelegram() && state.subscriptionUrl && app.addSubscriptionStep) {
+        blocks.push(
+            {
+                ...app.addSubscriptionStep,
+                buttons: [{deepLink: true}],
+                type: "subscription"
+            }
+        );
+    }
+
+    if (app.additionalAfterAddSubscriptionStep) {
+        blocks.push({...app.additionalAfterAddSubscriptionStep, type: "after_subscription"});
+    }
+
+    if (app.connectAndUseStep) {
+        blocks.push({...app.connectAndUseStep, type: 'use'});
+    }
 
     blocks.forEach((s) => {
         const div = document.createElement('div');
         div.className = 'step';
-        const title = s.title ? s.title[state.locale] || null : null;
-        const text = s.description ? s.description[state.locale] || '' : '';
+
+        const title = s.title?.[state.locale] || (
+            s.type === 'install' ? string('step-install') :
+                s.type === 'subscription' ? string('step-subscription') :
+                    s.type === 'use' ? string('step-use') :
+                        null
+        );
+
+        const text = s.description?.[state.locale] || '';
+
         div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
         if (s.buttons) {
             s.buttons.forEach(b => {
-                const sub = !!b.deepLink && !b.label && !b.url && !b.style && !b.icon;
+                const style = s.type === 'subscription' ? 'filled' : b.style;
+                const icon = b.icon || (s.type === 'subscription' ? 'add_link' :
+                    s.type === 'install' ? 'download' :
+                        'open_in_new');
 
-                const btn = document.createElement(getAppButtonStyle(sub ? "filled" : b.style));
-                btn.innerHTML = `<md-icon slot="icon">${sub ? 'add_link' : 'open_in_new'}</md-icon>${
-                    escapeHtml(sub ? string('add-subscription') : (b.label?.[state.locale] || string('open')))
-                }`;
+                const label = b.label?.[state.locale] || (s.type === 'install' ? string('download') :
+                    s.type === 'subscription' ? string('add-subscription') :
+                        string('open'));
+
+                const btn = document.createElement(getAppButtonStyle(style));
+                btn.innerHTML = `<md-icon slot="icon">${icon}</md-icon>${label}`;
                 btn.className = 'mt6';
                 btn.addEventListener('click', () => {
                     if (b.deepLink) {
@@ -338,12 +369,7 @@ export function redirectLink(link: string): string {
 }
 
 export function buildDeepLink(app: PlatformApp): string {
-    const sub = state.subscriptionUrl || '';
-    // const encoded = app.isNeedBase64Encoding
-    //     ? btoa(unescape(encodeURIComponent(sub)))
-    //     : encodeURIComponent(sub);
-    // return (app.urlScheme || '') + encoded;
-    return (app.urlScheme || '') + sub;
+    return (app.urlScheme || '') + (state.subscriptionUrl || '');
 }
 
 export function renderLinks() {
