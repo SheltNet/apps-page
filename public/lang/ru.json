@@ -1,6 +1,7 @@
 {
+  "section-sub-title": "Подписка",
   "section-apps-title": "Приложения",
-  "section-links-title": "Подписка",
+  "section-sub-link-title": "Ссылка",
 
   "dialog-steps-title": "Шаги настройки",
   "dialog-qr-code-title": "QR код",
@@ -23,5 +24,11 @@
 
   "step-install": "Скачивание",
   "step-subscription": "Добавление подписки",
-  "step-use": "Использование"
+  "step-use": "Использование",
+
+  "info-username": "Имя пользователя",
+  "info-status": "Статус",
+  "info-expires-at": "Заканчивается",
+  "info-time-left": "Осталось дней",
+  "info-traffic-used": "Трафик"
 }

@@ -29,6 +29,25 @@
         <div id="brand-actions"></div>
     </header>
 
+    <section id="subInfo" class="card">
+        <div class="info-row" style="border-bottom: none; padding: 0">
+            <div class="section-title" id="subTitle">
+                <md-icon>info</md-icon>
+                <div data-i18n-key="section-sub-title">Subscription</div>
+            </div>
+
+            <div>
+                <md-icon-button class="pressable" id="qrMainLinkBtn">
+                    <md-icon>qr_code</md-icon>
+                </md-icon-button>
+                <md-icon-button class="pressable" id="copyMainLinkBtn">
+                    <md-icon>content_copy</md-icon>
+                </md-icon-button>
+            </div>
+        </div>
+        <div id="subRowsContainer"></div>
+    </section>
+
     <section id="appsSection" class="card">
         <div class="section-title" id="appsTitle">
             <md-icon>apps</md-icon>
@@ -36,23 +55,6 @@
         </div>
         <div id="platformsWrapper"></div>
         <div id="appsGrid"></div>
-    </section>
-
-    <section id="linksSection" class="card">
-        <div class="section-title">
-            <md-icon>link</md-icon>
-            <div data-i18n-key="section-links-title">Subscription links</div>
-        </div>
-        <div class="row" id="mainLinksRow">
-            <md-filled-tonal-button id="qrMainLinkBtn">
-                <md-icon slot="icon">qr_code_2</md-icon>
-                <span data-i18n-key="action-show-qr">Show QR</span>
-            </md-filled-tonal-button>
-            <md-filled-button id="copyMainLinkBtn">
-                <md-icon slot="icon">content_copy</md-icon>
-                <span data-i18n-key="action-copy-link">Copy link</span>
-            </md-filled-button>
-        </div>
     </section>
     <section id="footer"></section>
 </main>

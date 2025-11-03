@@ -1,6 +1,7 @@
 {
+  "section-sub-title": "Subscription",
   "section-apps-title": "Apps",
-  "section-links-title": "Subscription",
+  "section-sub-link-title": "Link",
 
   "dialog-steps-title": "Setup steps",
   "dialog-qr-code-title": "QR Code",
@@ -23,5 +24,11 @@
 
   "step-install": "Installing",
   "step-subscription": "Adding subscription",
-  "step-use": "Using"
+  "step-use": "Using",
+
+  "info-username": "Username",
+  "info-status": "Status",
+  "info-expires-at": "Expires at",
+  "info-time-left": "Days left",
+  "info-traffic-used": "Traffic"
 }

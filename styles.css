@@ -15,6 +15,15 @@
     --md-icon-font: 'Material Symbols Rounded';
     --md-ref-typeface-brand: 'Open Sans';
     --md-ref-typeface-plain: system-ui;
+
+    --badge-bg-active: var(--md-sys-color-primary);
+    --badge-text-active: var(--md-sys-color-on-primary);
+
+    --badge-bg-expired: var(--md-sys-color-secondary);
+    --badge-text-expired: var(--md-sys-color-on-secondary);
+
+    --badge-bg-disabled: var(--md-sys-color-tertiary);
+    --badge-text-disabled: var(--md-sys-color-on-tertiary);
 }
 
 html, body {
@@ -311,6 +320,7 @@ main {
     position: fixed;
     left: 50%;
     opacity: 0;
+    z-index: 1000;
     bottom: -48px;
     margin-bottom: 72px;
     transform: translateX(-50%) translateY(100%);
@@ -353,4 +363,51 @@ main {
         flex-direction: column;
         align-items: stretch
     }
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    color: var(--md-sys-color-secondary);
+    font-weight: 500;
+}
+
+.info-value {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.badge-active {
+    background: var(--badge-bg-active);
+    color: var(--badge-text-active);
+}
+
+.badge-disabled {
+    background: var(--badge-bg-disabled);
+    color: var(--badge-text-disabled);
+}
+
+.badge-expired {
+    background: var(--badge-bg-expired);
+    color: var(--badge-text-expired);
 }

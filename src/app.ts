@@ -1,8 +1,18 @@
 import '@material/web/all.js';
-import {byId, escapeHtml, getMaterialColor, isTelegram, openLink, openTelegramLink, qsa, toast} from './utils';
+import {
+    byId, diffCalendarDays,
+    escapeHtml,
+    getExpireTimeFull,
+    getMaterialColor, humanReadable,
+    isTelegram,
+    openLink,
+    openTelegramLink,
+    qsa,
+    toast
+} from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
 import {MdDialog, MdFilledTonalButton} from "@material/web/all";
-import type {AppState, PlatformApp, Step} from "./models.ts";
+import {type AppState, type PlatformApp, type Step, type UserInfo, UserStatus} from "./models.ts";
 import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 import QRCodeStyling from "qr-code-styling";
 import axios from "axios";
@@ -14,6 +24,12 @@ declare global {
     interface Window {
         __STATE__?: AppState;
     }
+}
+
+export let state: AppState = readState()!;
+
+export function string(key: string): string | null {
+    return state.translations[key];
 }
 
 export function readState(id = "__STATE__"): AppState | null {
@@ -29,9 +45,7 @@ export function readState(id = "__STATE__"): AppState | null {
     }
 }
 
-export let state: AppState = readState()!;
-
-export function applyBranding() {
+function applyBranding() {
     const b = state.branding;
 
     const title = byId('brand-title');
@@ -79,8 +93,69 @@ export function applyBranding() {
     }
 }
 
-export function string(key: string): string | null {
-    return state.translations[key];
+function applySubInfo() {
+    const container = byId('subRowsContainer');
+    if (!container) return;
+
+    const user = state.user;
+    console.log('user', user);
+
+    if (!isTelegram() || !user) {
+        container.remove();
+        return;
+    }
+
+    const rows: Record<string, string> = {};
+    if (user.title) {
+        rows[string('info-username')!] = user.title;
+    }
+
+    rows[string('info-status')!] = user.status;
+
+    if (user.expiredAt) {
+        rows[string('info-expires-at')!] = getExpireTimeFull(user.expiredAt);
+
+        const daysLeft = diffCalendarDays(new Date(), user.expiredAt);
+
+        // TODO: 03-Nov-25, Danil Nikolaev: full time until
+        rows[string('info-time-left')!] = `${daysLeft}`;
+    }
+
+    rows[string('info-traffic-used')!] = `${humanReadable(user.upload)} ⬆️` + '<br>' + `${humanReadable(user.download)} ⬇️`;
+
+    console.log('rows', rows);
+
+    for (const k in rows) {
+        const v = rows[k];
+
+        const row = document.createElement('div');
+        row.classList.add('info-row');
+
+        const label = document.createElement('span');
+        label.classList.add('info-label');
+        label.textContent = k;
+
+        const value = document.createElement('span');
+        value.classList.add('info-value');
+        if (k === string('info-status')!) {
+            value.classList.add('badge');
+            switch(v) {
+                case UserStatus.ACTIVE:
+                    value.classList.add('badge-active');
+                    break;
+                case UserStatus.DISABLED:
+                    value.classList.add('badge-disabled');
+                    break;
+                default:
+                    value.classList.add('badge-expired');
+                    break;
+            }
+        }
+        value.innerHTML = v;
+
+        row.append(label, value);
+        container.append(row);
+    }
 }
 
 export async function buildTabs() {
@@ -455,6 +530,9 @@ export async function showLanguageDialog(): Promise<void> {
 }
 
 export async function initApp() {
+    const subInfo = byId('subInfo');
+    if (subInfo && !isTelegram()) subInfo.remove();
+
     renderSkeletons();
     await hookContentLoader();
 
@@ -466,13 +544,14 @@ export async function initApp() {
             {headers: {Authorization: `tma ${initDataRaw}`}}
         );
         console.log('userResponse', userResponse);
-        const subResponse = await axios.get<string>(
-            `/sub`,
+        const infoResponse = await axios.get<UserInfo>(
+            `/info`,
             {headers: {Authorization: `tma ${initDataRaw}`}}
         );
-        console.log('subResponse', subResponse);
+        console.log('infoResponse', infoResponse);
 
-        state.subscriptionUrl = subResponse.data;
+        state.subscriptionUrl = infoResponse.data.sub;
+        state.user = infoResponse.data.user;
     }
 
     const platformKeys = Object.keys(state.platforms);
@@ -497,6 +576,7 @@ export async function initApp() {
         applyBranding();
     });
     applyBranding();
+    applySubInfo();
     hookThemeToggle();
     await buildTabs();
     renderApps();
