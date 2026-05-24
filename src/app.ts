@@ -3,8 +3,6 @@ import '@material/web/button/filled-button.js';
 import '@material/web/button/filled-tonal-button.js';
 import '@material/web/button/outlined-button.js';
 import '@material/web/button/text-button.js';
-import '@material/web/chips/chip-set.js';
-import '@material/web/chips/filter-chip.js';
 import '@material/web/dialog/dialog.js';
 import '@material/web/icon/icon.js';
 import '@material/web/iconbutton/icon-button.js';
@@ -17,7 +15,6 @@ import {
     isTelegram,
     openLink,
     openTelegramLink,
-    qsa,
     toast
 } from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
@@ -37,6 +34,8 @@ declare global {
 }
 
 export let state: AppState = createInitialState();
+let platformSegmentResizeObserver: ResizeObserver | null = null;
+let platformSegmentSyncRaf = 0;
 
 type PublicConfig = {
     branding?: {
@@ -245,11 +244,18 @@ export async function buildTabs() {
 
     (platformsWrapper as HTMLElement).innerHTML = '';
 
-    const platforms = document.createElement('md-chip-set')
-    platforms.id = "platformTabs";
+    platformSegmentResizeObserver?.disconnect();
+    platformSegmentResizeObserver = null;
+
+    const platforms = document.createElement('div');
+    platforms.id = 'platformTabs';
+    platforms.className = 'platform-segmented';
     platformsWrapper.appendChild(platforms);
 
-    (platforms as HTMLElement).innerHTML = '';
+    const indicator = document.createElement('div');
+    indicator.className = 'platform-segmented__indicator';
+    platforms.appendChild(indicator);
+
     if (!state.platforms) return;
 
     state.platformKeys = Object.keys(state.platforms);
@@ -267,37 +273,80 @@ export async function buildTabs() {
         state.platformKeys.includes(saved) ? saved :
             (state.platformKeys.includes(guess) ? guess : state.platformKeys[0]);
 
+    const platformButtons: HTMLButtonElement[] = [];
+
     state.platformKeys.forEach((k) => {
-        const platform = document.createElement('md-filter-chip');
+        const platform = document.createElement('button');
+        platform.type = 'button';
+        platform.className = 'platform-segmented__item';
+        platform.dataset.platform = k;
+        platform.setAttribute('aria-pressed', k === state.currentPlatform ? 'true' : 'false');
         const icon = state.platforms[k].icon || null;
         if (icon) {
             const iconElement = document.createElement('md-icon');
-            iconElement.setAttribute('slot', 'selected-icon');
+            iconElement.className = 'platform-segmented__icon';
             iconElement.innerHTML = icon;
-            (platform as any).hasSelectedIcon = true;
             platform.appendChild(iconElement);
         }
 
+        const content = document.createElement('span');
+        content.className = 'platform-segmented__label';
         const label = state.platforms[k].name || k;
-        platform.setAttribute('label', label);
-        platform.appendChild(document.createTextNode(label));
+        content.textContent = label;
+        platform.appendChild(content);
 
-        if (k === state.currentPlatform) {
-            platform.setAttribute('selected', '');
-        }
+        platform.classList.toggle('is-selected', k === state.currentPlatform);
         platform.addEventListener('click', () => {
             if (state.currentPlatform === k) {
-                platform.setAttribute('selected', '');
                 return;
             }
 
             state.currentPlatform = k;
             localStorage.setItem('platform', k);
-            qsa('#platformTabs md-filter-chip').forEach((el) => el.removeAttribute('selected'));
-            platform.setAttribute('selected', '');
+
+            platformButtons.forEach((button) => {
+                const selected = button.dataset.platform === k;
+                button.classList.toggle('is-selected', selected);
+                button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+
+            schedulePlatformSegmentSync(platforms, indicator, platformButtons);
+
             renderApps();
         });
+        platformButtons.push(platform);
         platforms.appendChild(platform);
+    });
+
+    const sync = () => schedulePlatformSegmentSync(platforms, indicator, platformButtons);
+    if ('ResizeObserver' in window) {
+        platformSegmentResizeObserver = new ResizeObserver(sync);
+        platformSegmentResizeObserver.observe(platforms);
+    }
+
+    sync();
+}
+
+function schedulePlatformSegmentSync(control: HTMLElement, indicator: HTMLElement, buttons: HTMLButtonElement[]) {
+    if (platformSegmentSyncRaf) {
+        cancelAnimationFrame(platformSegmentSyncRaf);
+    }
+
+    platformSegmentSyncRaf = requestAnimationFrame(() => {
+        platformSegmentSyncRaf = 0;
+        const activeButton = buttons.find((button) => button.classList.contains('is-selected')) ?? buttons[0];
+        if (!activeButton) return;
+
+        const buttonRect = activeButton.getBoundingClientRect();
+        const x = Math.round(activeButton.offsetLeft - control.scrollLeft);
+        const y = Math.round(activeButton.offsetTop);
+        const w = Math.round(buttonRect.width);
+        const h = Math.round(buttonRect.height);
+
+        indicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        indicator.style.width = `${w}px`;
+        indicator.style.height = `${h}px`;
+        control.classList.add('is-ready');
     });
 }
 
