@@ -1,16 +1,190 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#1c1b1f" id="metaTheme">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaStatusBar">
+    <meta name="msapplication-navbutton-color" content="#1c1b1f">
     <title>Redirect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fffbfe;
+            --fg: #1c1b1f;
+            --card: #f7f2fa;
+            --muted: #49454f;
+            --border: #cac4d0;
+            --accent: #6750a4;
+            --accent-soft: #eaddff;
+            --shadow: #000000;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #1c1b1f;
+            --fg: #e6e1e5;
+            --card: #211f26;
+            --muted: #cac4d0;
+            --border: #49454f;
+            --accent: #d0bcff;
+            --accent-soft: #4f378b;
+            --shadow: #000000;
+            color-scheme: dark;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            background:
+                radial-gradient(circle at top, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 34rem),
+                var(--bg);
+            color: var(--fg);
+            font: 400 15px/1.5 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .card {
+            width: min(92vw, 420px);
+            box-sizing: border-box;
+            padding: 28px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            box-shadow: 0 18px 36px color-mix(in srgb, var(--shadow) 10%, transparent);
+            text-align: center;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            border: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
+            border-top-color: var(--accent);
+            animation: spin .9s linear infinite;
+        }
+
+        .card.is-error .spinner {
+            display: none;
+        }
+
+        .card.is-error h1 {
+            color: var(--accent);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
+
+        p {
+            margin: 10px 0 0;
+            color: var(--muted);
+        }
+
+        a {
+            color: var(--accent);
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .fallback {
+            margin-top: 18px;
+            font-size: 13px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    <script>
+        (() => {
+            const themeMode = localStorage.getItem('themeMode') || 'auto';
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = themeMode === 'auto' ? (prefersDark ? 'dark' : 'light') : themeMode;
+            document.documentElement.setAttribute('data-theme', theme);
+            const meta = document.getElementById('metaTheme');
+            if (meta) meta.content = theme === 'dark' ? '#1c1b1f' : '#fffbfe';
+            const statusBar = document.getElementById('metaStatusBar');
+            if (statusBar) statusBar.content = theme === 'dark' ? 'black-translucent' : 'default';
+        })();
+    </script>
 </head>
 <body>
-<p>Redirecting...</p>
+<main class="card" id="card">
+    <div class="spinner" id="spinner" aria-hidden="true"></div>
+    <h1 id="title"></h1>
+    <p id="message"></p>
+    <p class="fallback" id="fallback" hidden></p>
+</main>
 <script>
-    const currentURL = window.location.href;
-    const redirectTo = decodeURIComponent(currentURL.split('redirectUrl=')[1] || '');
-    console.log(redirectTo);
-    window.location.href = redirectTo;
+    const strings = {
+        en: {
+            title: 'Redirecting',
+            opening: 'Opening the target page…',
+            missing: 'No redirect target was provided.',
+            fallbackPrefix: 'If nothing happens, ',
+            fallbackLink: 'open it manually',
+            fallbackSuffix: '.',
+        },
+        ru: {
+            title: 'Переадресация',
+            opening: 'Открываем страницу…',
+            missing: 'Ссылка для переадресации не указана.',
+            fallbackPrefix: 'Если ничего не произошло, ',
+            fallbackLink: 'откройте вручную',
+            fallbackSuffix: '.',
+        },
+    };
+
+    const savedLanguage = localStorage.getItem('language');
+    const browserLanguage = (navigator.language || 'en').split('-')[0];
+    const locale = strings[savedLanguage] ? savedLanguage : (strings[browserLanguage] ? browserLanguage : 'en');
+    const i18n = strings[locale];
+
+    const card = document.getElementById('card');
+    const spinner = document.getElementById('spinner');
+    const title = document.getElementById('title');
+    const message = document.getElementById('message');
+    const fallback = document.getElementById('fallback');
+
+    document.documentElement.lang = locale;
+    document.title = i18n.title;
+    if (title) title.textContent = i18n.title;
+    if (message) message.textContent = i18n.opening;
+
+    const redirectTo = new URL(window.location.href).searchParams.get('redirectUrl');
+
+    if (redirectTo) {
+        if (fallback) {
+            fallback.hidden = false;
+            fallback.textContent = '';
+            fallback.append(i18n.fallbackPrefix);
+
+            const link = document.createElement('a');
+            link.href = redirectTo;
+            link.textContent = i18n.fallbackLink;
+            link.rel = 'noreferrer noopener';
+            fallback.append(link, i18n.fallbackSuffix);
+        }
+
+        requestAnimationFrame(() => window.location.replace(redirectTo));
+    } else {
+        if (card) card.classList.add('is-error');
+        if (spinner) spinner.remove();
+        if (message) message.textContent = i18n.missing;
+        if (fallback) fallback.hidden = true;
+    }
 </script>
 </body>
 </html>

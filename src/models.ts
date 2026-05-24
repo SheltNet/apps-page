@@ -69,7 +69,7 @@ export interface UserDto {
     id: string;
     telegramId: number;
     title?: string;
-    status: UserStatus;
+    status: UserStatus | string;
     expiredAt?: number;
     totalTraffic?: number;
     download: number;

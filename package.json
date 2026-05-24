@@ -14,10 +14,6 @@
     "vite": "^8.0.14"
   },
   "dependencies": {
-    "@material/material-color-utilities": "^0.4.0",
-    "@material/web": "^2.4.1",
-    "@tma.js/sdk": "^3.2.0",
-    "axios": "^1.16.1",
     "qr-code-styling": "^1.9.2"
   }
 }

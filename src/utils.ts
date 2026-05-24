@@ -1,10 +1,31 @@
-import {isTMA, postEvent} from "@tma.js/bridge";
-
 export type Nullable<T> = T | null;
 
-export let telegramUser: any = null;
+export interface TelegramUser {
+    id?: number;
+    first_name?: string;
+    last_name?: string;
+    username?: string;
+    language_code?: string;
+}
 
-export function setTelegramUser(user: any) {
+export interface TelegramWebApp {
+    initData?: string;
+    initDataUnsafe?: { user?: TelegramUser | null };
+    colorScheme?: 'light' | 'dark';
+    themeParams?: { accent_text_color?: string };
+    openLink?: (url: string) => void;
+    openTelegramLink?: (url: string) => void;
+    setupSwipeBehavior?: (options: { allow_vertical_swipe: boolean }) => void;
+    onEvent?: (event: string, handler: () => void) => void;
+}
+
+export interface TelegramApi {
+    WebApp?: TelegramWebApp;
+}
+
+export let telegramUser: TelegramUser | null = null;
+
+export function setTelegramUser(user: TelegramUser | null) {
     telegramUser = user;
 }
 
@@ -23,26 +44,22 @@ export function escapeHtml(value: unknown): string {
 }
 
 export function isTelegram(): boolean {
-    try {
-        return isTMA();
-    } catch (e) {
-        return false;
-    }
+    return Boolean(getTelegramWebApp()?.initData);
 }
 
 export function openLink(url: string) {
-    console.log('openLink', url);
-    if (isTelegram()) {
-        postEvent('web_app_open_link', {url: url})
+    const webApp = getTelegramWebApp();
+    if (isTelegram() && webApp?.openLink) {
+        webApp.openLink(url);
     } else {
         window.open(url, '_blank', 'noopener');
     }
 }
 
 export function openTelegramLink(url: string) {
-    console.log('openTelegramLink', url);
-    if (isTelegram()) {
-        postEvent('web_app_open_tg_link', {path_full: url})
+    const webApp = getTelegramWebApp();
+    if (isTelegram() && webApp?.openTelegramLink) {
+        webApp.openTelegramLink(url);
     } else {
         window.open(url, '_blank', 'noopener');
     }
@@ -58,6 +75,33 @@ export function toast(msg = 'Copied!') {
     setTimeout(() => {
         el.classList.remove('visible');
     }, 2000);
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch {
+        // fall back to legacy clipboard path
+    }
+
+    try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', 'true');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.focus();
+        tempInput.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        return copied;
+    } catch {
+        return false;
+    }
 }
 
 // ---- color helpers for Telegram theme inference
@@ -84,10 +128,8 @@ export function getCssVar(key: string): string {
     return computedStyles.getPropertyValue(`--${key}`);
 }
 
-export function getMaterialColor(key: string): string {
-    const rootElement = document.documentElement;
-    const computedStyles = getComputedStyle(rootElement);
-    return computedStyles.getPropertyValue(`--md-sys-color-${key}`);
+export function getTelegramWebApp(): TelegramWebApp | null {
+    return (window as Window & { Telegram?: TelegramApi }).Telegram?.WebApp ?? null;
 }
 
 export function getExpireTimeFull(time: Date | string | number): string {
@@ -197,6 +239,21 @@ export function humanReadable(
     const numberStr = formatNumber(scaled, d);
 
     return `${sign}${numberStr}${sep}${labels[exp]}`;
+}
+
+export function formatReadableBytes(value: number, locale: string): string {
+    const units = locale.startsWith('ru')
+        ? ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ']
+        : ['B', 'KB', 'MB', 'GB', 'TB'];
+
+    if (!Number.isFinite(value) || value <= 0) return `0 ${units[0]}`;
+
+    const base = 1000;
+    const exp = clamp(Math.floor(Math.log(value) / Math.log(base)), 0, units.length - 1);
+    const scaled = value / Math.pow(base, exp);
+    const rounded = scaled >= 10 || exp === 0 ? Math.round(scaled) : Math.round(scaled * 10) / 10;
+
+    return `${rounded} ${units[exp]}`;
 }
 
 function clamp(n: number, min: number, max: number): number {

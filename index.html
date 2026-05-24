@@ -5,12 +5,22 @@
     <meta name="viewport"
           content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="theme-color" content="#1f1f1f" id="metaTheme"/>
+    <meta name="theme-color" content="#1c1b1f" id="metaTheme"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaStatusBar"/>
+    <meta name="msapplication-navbutton-color" content="#1c1b1f"/>
     <title>Apps</title>
 
     <style>
         html:not([data-app-ready="true"]) body {
-            visibility: hidden;
+            opacity: 0;
+            transform: translateY(4px);
+            pointer-events: none;
+        }
+
+        html[data-app-ready="true"] body {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 180ms var(--ease-spring), transform 180ms var(--ease-spring);
         }
     </style>
 
@@ -20,8 +30,11 @@
             const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             const theme = themeMode === 'auto' ? (prefersDark ? 'dark' : 'light') : themeMode;
             document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.setAttribute('data-primary', 'auto');
             const meta = document.getElementById('metaTheme');
-            if (meta) meta.content = theme === 'dark' ? '#1f1f1f' : '#f7f7f7';
+            if (meta) meta.content = theme === 'dark' ? '#1c1b1f' : '#fffbfe';
+            const statusBar = document.getElementById('metaStatusBar');
+            if (statusBar) statusBar.content = theme === 'dark' ? 'black-translucent' : 'default';
         })();
     </script>
 
@@ -37,92 +50,193 @@
     <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
 </head>
 <body>
-<main>
-    <header id="brand">
-        <div id="brand-left">
+<main class="shell">
+    <header id="brand" class="hero card">
+        <div class="hero-brand">
             <img id="brandLogo" alt="logo" src="" hidden>
-            <div id="brand-title">Apps</div>
+            <div class="hero-copy">
+                <div class="eyebrow" data-i18n-key="hero-eyebrow">Subscription</div>
+                <div id="brand-title">Apps</div>
+                <div class="hero-subtitle" data-i18n-key="hero-subtitle">VPN subscription dashboard inside Telegram.</div>
+            </div>
         </div>
-        <div id="brand-actions"></div>
+        <div id="brand-actions" class="hero-actions">
+            <button type="button" class="icon-btn pressable" id="themeBtn" aria-label="Theme">
+                <span class="material-symbols-rounded" aria-hidden="true">brightness_auto</span>
+            </button>
+            <button type="button" class="icon-btn pressable" id="langBtn" aria-label="Language">
+                <span class="material-symbols-rounded" aria-hidden="true">language</span>
+            </button>
+            <button type="button" class="icon-btn pressable" id="supportBtn" aria-label="Support" hidden>
+                <span class="material-symbols-rounded" aria-hidden="true">support_agent</span>
+            </button>
+        </div>
     </header>
 
-    <section id="subInfo" class="card">
-        <div class="info-row" style="border-bottom: none; padding: 0">
-            <div class="section-title" id="subTitle">
-                <md-icon>info</md-icon>
-                <div data-i18n-key="section-sub-title">Subscription</div>
-            </div>
+    <div class="dashboard">
+        <aside class="sidebar">
+            <section id="subInfo" class="card subscription-card">
+                <div class="panel-head panel-head-split">
+                    <div class="section-title">
+                        <span class="material-symbols-rounded" aria-hidden="true">account_circle</span>
+                        <span data-i18n-key="section-sub-title">Subscription</span>
+                    </div>
+                    <div id="subscriptionStatusBadge" class="badge badge-neutral">Status</div>
+                </div>
 
-            <div>
-                <md-icon-button class="pressable" id="qrMainLinkBtn">
-                    <md-icon>qr_code</md-icon>
-                </md-icon-button>
-                <md-icon-button class="pressable" id="copyMainLinkBtn">
-                    <md-icon>content_copy</md-icon>
-                </md-icon-button>
-            </div>
-        </div>
-        <div id="subRowsContainer"></div>
-    </section>
+                <div class="subscription-main">
+                    <div class="subscription-user">
+                        <div class="eyebrow" data-i18n-key="subscription-user-label">User</div>
+                        <div id="userName" class="subscription-user__name">-</div>
+                        <div id="subscriptionStatusLine" class="subscription-user__meta muted"></div>
+                    </div>
 
-    <section id="appsSection" class="card">
-        <div class="section-title" id="appsTitle">
-            <md-icon>apps</md-icon>
-            <div data-i18n-key="section-apps-title">Apps</div>
-        </div>
-        <div id="platformsWrapper"></div>
-        <div id="appsGrid"></div>
-    </section>
-    <section id="footer"></section>
+                    <div class="subscription-traffic">
+                        <div class="subscription-traffic__head">
+                            <div class="section-title">
+                                <span class="material-symbols-rounded" aria-hidden="true">data_usage</span>
+                                <span data-i18n-key="traffic-title">Traffic</span>
+                            </div>
+                            <div id="trafficHint" class="chip">-</div>
+                        </div>
+
+                        <div id="trafficState" class="traffic-state">
+                            <div class="traffic-bar" aria-hidden="true">
+                                <div id="trafficBar" class="traffic-bar__track">
+                                    <span id="trafficDownload" class="traffic-bar__download"></span>
+                                    <span id="trafficUpload" class="traffic-bar__upload"></span>
+                                </div>
+                            </div>
+
+                            <div class="traffic-stats">
+                                <div class="traffic-stat">
+                                    <span class="traffic-stat__label" data-i18n-key="traffic-download">Downloaded</span>
+                                    <strong id="trafficDownloadValue" class="traffic-stat__value">0 B</strong>
+                                </div>
+                                <div class="traffic-stat">
+                                    <span class="traffic-stat__label" data-i18n-key="traffic-upload">Uploaded</span>
+                                    <strong id="trafficUploadValue" class="traffic-stat__value">0 B</strong>
+                                </div>
+                                <div class="traffic-stat traffic-stat--wide">
+                                    <span class="traffic-stat__label" data-i18n-key="traffic-total">Total</span>
+                                    <strong id="trafficTotalValue" class="traffic-stat__value">0 B</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subscription-actions">
+                        <button type="button" class="btn btn-tonal pressable app-action" id="qrMainLinkBtn">
+                            <span class="material-symbols-rounded" aria-hidden="true">qr_code</span>
+                            <span data-i18n-key="action-show-qr">QR</span>
+                        </button>
+                        <button type="button" class="btn btn-filled pressable app-action" id="copyMainLinkBtn">
+                            <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
+                            <span data-i18n-key="action-copy-link">Copy</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="platformsPanel" class="card compact-panel panel-spaced">
+                <div class="panel-head">
+                    <div class="section-title">
+                        <span class="material-symbols-rounded" aria-hidden="true">devices</span>
+                        <span data-i18n-key="platforms-title">Platforms</span>
+                    </div>
+                </div>
+                <div id="platformsWrapper"></div>
+            </section>
+        </aside>
+
+        <section id="appsSection" class="card compact-panel panel-spaced">
+            <div class="panel-head panel-head-split">
+                <div class="section-title" id="appsTitle">
+                    <span class="material-symbols-rounded" aria-hidden="true">apps</span>
+                    <span data-i18n-key="section-apps-title">Apps</span>
+                </div>
+                <div class="section-caption" data-i18n-key="apps-subtitle">Choose a platform and install the app you want.</div>
+            </div>
+            <div id="appsGrid" class="app-list"></div>
+        </section>
+    </div>
 </main>
 
-<md-dialog id="stepsDialog" noFocusTrap="false">
-    <div slot="headline" id="stepsTitle" data-i18n-key="dialog-steps-title">
+<dialog id="stepsDialog" aria-labelledby="stepsTitle">
+    <div class="dialog-headline" id="stepsTitle" data-i18n-key="dialog-steps-title">
         Steps
     </div>
-    <div slot="content">
+    <div class="dialog-content">
         <div class="steps" id="stepsContent"></div>
     </div>
-    <div slot="actions">
-        <md-text-button id="stepsClose" data-i18n-key="action-close">Close</md-text-button>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-text" id="stepsClose" data-i18n-key="action-close">Close</button>
     </div>
-</md-dialog>
+</dialog>
 
-<md-dialog id="qrDialog">
-    <div slot="headline" data-i18n-key="dialog-qr-code-title">
+<dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="dialog-headline" id="qrTitle" data-i18n-key="dialog-qr-code-title">
         QR Code
     </div>
-    <div slot="content" class="qr-content">
+    <div class="dialog-content qr-content">
         <div id="canvasContainer"></div>
     </div>
-    <div slot="actions">
-        <md-text-button id="qrClose" data-i18n-key="action-close">Close</md-text-button>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-text" id="qrClose" data-i18n-key="action-close">Close</button>
     </div>
-</md-dialog>
+</dialog>
 
-<md-dialog id="languageDialog">
-    <div slot="headline" data-i18n-key="dialog-language-title">
+<dialog id="languageDialog" aria-labelledby="languageTitle">
+    <div class="dialog-headline" id="languageTitle" data-i18n-key="dialog-language-title">
         Language
     </div>
-    <div slot="content" id="languageContent">
-        <form id="languageForm">
-            <div style="height: 40px">
-                <md-radio id="lang_en" name="language" value="en" style="margin-right: 4px;"></md-radio>
-                <label for="lang_en" style="cursor: pointer">English</label>
-            </div>
-            <div style="height: 40px">
-                <md-radio id="lang_ru" name="language" value="ru" style="margin-right: 4px;"></md-radio>
-                <label for="lang_ru" style="cursor: pointer">Русский</label>
-            </div>
-
+    <div class="dialog-content" id="languageContent">
+        <form id="languageForm" class="choice-list">
+            <label class="choice-option" for="lang_system">
+                <input type="radio" class="radio" id="lang_system" name="language" value="system">
+                <span data-i18n-key="language-system">System</span>
+            </label>
+            <label class="choice-option" for="lang_en">
+                <input type="radio" class="radio" id="lang_en" name="language" value="en">
+                <span>English</span>
+            </label>
+            <label class="choice-option" for="lang_ru">
+                <input type="radio" class="radio" id="lang_ru" name="language" value="ru">
+                <span>Русский</span>
+            </label>
         </form>
     </div>
-    <div slot="actions">
-        <md-text-button id="languageClose" data-i18n-key="action-close">Close</md-text-button>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-text" id="languageClose" data-i18n-key="action-close">Close</button>
     </div>
-</md-dialog>
+</dialog>
 
-<div id="toast" class="toast" data-i18n-key="message-copied">Copied!</div>
+<dialog id="themeDialog" aria-labelledby="themeTitle">
+    <div class="dialog-headline" id="themeTitle" data-i18n-key="dialog-theme-title">
+        Theme
+    </div>
+    <div class="dialog-content">
+        <form id="themeForm" class="choice-list">
+            <label class="choice-option" for="theme_system">
+                <input type="radio" class="radio" id="theme_system" name="theme" value="system">
+                <span data-i18n-key="theme-system">System</span>
+            </label>
+            <label class="choice-option" for="theme_light">
+                <input type="radio" class="radio" id="theme_light" name="theme" value="light">
+                <span data-i18n-key="theme-light">Light</span>
+            </label>
+            <label class="choice-option" for="theme_dark">
+                <input type="radio" class="radio" id="theme_dark" name="theme" value="dark">
+                <span data-i18n-key="theme-dark">Dark</span>
+            </label>
+        </form>
+    </div>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-text" id="themeClose" data-i18n-key="action-close">Close</button>
+    </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" data-i18n-key="message-copied">Copied!</div>
 
 <script type="module" src="/src/main.ts"></script>
 </body>
