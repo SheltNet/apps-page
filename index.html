@@ -8,6 +8,23 @@
     <meta name="theme-color" content="#1f1f1f" id="metaTheme"/>
     <title>Apps</title>
 
+    <style>
+        html:not([data-app-ready="true"]) body {
+            visibility: hidden;
+        }
+    </style>
+
+    <script>
+        (() => {
+            const themeMode = localStorage.getItem('themeMode') || 'auto';
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = themeMode === 'auto' ? (prefersDark ? 'dark' : 'light') : themeMode;
+            document.documentElement.setAttribute('data-theme', theme);
+            const meta = document.getElementById('metaTheme');
+            if (meta) meta.content = theme === 'dark' ? '#1f1f1f' : '#f7f7f7';
+        })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet">
 

@@ -1,4 +1,14 @@
-import '@material/web/all.js';
+import '@material/web/button/elevated-button.js';
+import '@material/web/button/filled-button.js';
+import '@material/web/button/filled-tonal-button.js';
+import '@material/web/button/outlined-button.js';
+import '@material/web/button/text-button.js';
+import '@material/web/chips/chip-set.js';
+import '@material/web/chips/filter-chip.js';
+import '@material/web/dialog/dialog.js';
+import '@material/web/icon/icon.js';
+import '@material/web/iconbutton/icon-button.js';
+import '@material/web/radio/radio.js';
 import {
     byId, diffCalendarDays,
     escapeHtml,
@@ -11,13 +21,13 @@ import {
     toast
 } from './utils';
 import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
-import {MdDialog, MdFilledTonalButton} from "@material/web/all";
-import {type AppState, type PlatformApp, type Step, type UserInfo, UserStatus} from "./models.ts";
+import type {MdDialog} from "@material/web/dialog/dialog.js";
+import type {MdFilledTonalButton} from "@material/web/button/filled-tonal-button.js";
+import {type AppState, type Platform, type PlatformApp, type Step, type UserInfo, UserStatus} from "./models.ts";
 import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
 import QRCodeStyling from "qr-code-styling";
 import axios from "axios";
 import {retrieveRawInitData} from "@tma.js/bridge";
-import type {InitData} from "@tma.js/sdk";
 
 declare global {
     // noinspection JSUnusedGlobalSymbols
@@ -26,7 +36,35 @@ declare global {
     }
 }
 
-export let state: AppState = readState()!;
+export let state: AppState = createInitialState();
+
+type PublicConfig = {
+    branding?: {
+        name?: string;
+        logo?: string;
+        logoUrl?: string;
+        supportUrl?: string;
+    };
+    supportedLocales?: string[];
+    defaultLocale?: string;
+    platforms?: Record<string, Platform>;
+    subscriptionUrl?: string;
+    user?: UserInfo['user'];
+};
+
+function createInitialState(): AppState {
+    return {
+        branding: {},
+        platforms: {},
+        platformKeys: [],
+        currentPlatform: null,
+        loading: true,
+        locale: 'en',
+        translations: {},
+        supportedLocales: ['en'],
+        defaultLocale: 'en',
+    };
+}
 
 export function string(key: string): string | null {
     return state.translations[key];
@@ -42,6 +80,49 @@ export function readState(id = "__STATE__"): AppState | null {
         return data;
     } catch {
         return null;
+    }
+}
+
+export async function initializeState(): Promise<void> {
+    const inlineState = readState();
+    if (inlineState) {
+        state = {
+            ...createInitialState(),
+            ...inlineState,
+            branding: {
+                ...inlineState.branding,
+                logo: inlineState.branding?.logo ?? inlineState.branding?.logoUrl,
+            },
+            supportedLocales: inlineState.supportedLocales?.length ? inlineState.supportedLocales : ['en'],
+            defaultLocale: inlineState.defaultLocale || inlineState.supportedLocales?.[0] || 'en',
+        };
+        return;
+    }
+
+    try {
+        const response = await fetch('/app-config.json');
+        if (!response.ok) return;
+
+        const config = await response.json() as PublicConfig;
+        const supportedLocales = config.supportedLocales?.length ? config.supportedLocales : ['en'];
+        const defaultLocale = config.defaultLocale || supportedLocales[0] || 'en';
+
+        state = {
+            ...createInitialState(),
+            branding: {
+                name: config.branding?.name,
+                logo: config.branding?.logo ?? config.branding?.logoUrl,
+                supportUrl: config.branding?.supportUrl,
+            },
+            platforms: config.platforms ?? {},
+            supportedLocales,
+            defaultLocale,
+            locale: defaultLocale,
+            subscriptionUrl: config.subscriptionUrl,
+            user: config.user,
+        };
+    } catch (error) {
+        console.warn('Failed to load app config', error);
     }
 }
 
@@ -89,7 +170,7 @@ function applyBranding() {
         support.addEventListener('click', () => openTelegramLink(b.supportUrl!));
         brandActions.appendChild(support);
     } else {
-        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support')}`;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support') ?? 'Support'}`;
     }
 }
 
@@ -172,6 +253,7 @@ export async function buildTabs() {
     if (!state.platforms) return;
 
     state.platformKeys = Object.keys(state.platforms);
+    if (!state.platformKeys.length) return;
     const saved = localStorage.getItem('platform') || '';
     const ua = navigator.userAgent.toLowerCase();
     const guess =
@@ -187,37 +269,23 @@ export async function buildTabs() {
 
     state.platformKeys.forEach((k) => {
         const platform = document.createElement('md-filter-chip');
-        const iconElement = document.createElement('md-icon');
         const icon = state.platforms[k].icon || null;
-        iconElement.setAttribute('slot', 'selected-icon');
-        iconElement.textContent = icon;
-        platform.appendChild(iconElement);
+        if (icon) {
+            const iconElement = document.createElement('md-icon');
+            iconElement.setAttribute('slot', 'selected-icon');
+            iconElement.innerHTML = icon;
+            (platform as any).hasSelectedIcon = true;
+            platform.appendChild(iconElement);
+        }
 
         const label = state.platforms[k].name || k;
         platform.setAttribute('label', label);
-        platform.textContent = label;
+        platform.appendChild(document.createTextNode(label));
 
         if (k === state.currentPlatform) {
             platform.setAttribute('selected', '');
-            if (icon) {
-                const iconElement = document.createElement('md-icon');
-                iconElement.setAttribute('slot', 'selected-icon');
-                iconElement.innerHTML = icon;
-                platform.removeChild(platform.firstChild!);
-                platform.appendChild(iconElement);
-            }
         }
         platform.addEventListener('click', () => {
-            const icon = state.platforms[k].icon || null;
-
-            if (icon) {
-                const iconElement = document.createElement('md-icon');
-                iconElement.setAttribute('slot', 'selected-icon');
-                iconElement.innerHTML = icon;
-                platform.removeChild(platform.firstChild!);
-                platform.appendChild(iconElement);
-            }
-
             if (state.currentPlatform === k) {
                 platform.setAttribute('selected', '');
                 return;
@@ -267,12 +335,14 @@ export function renderApps() {
     const grid = byId('appsGrid');
     if (!grid) return;
 
-    if (!state.platforms) {
+    if (!state.platforms || !state.platformKeys.length) {
         grid.innerHTML = '<div class="muted">No config found.</div>';
         return;
     }
 
-    const p = state.currentPlatform!;
+    const p = state.currentPlatform && state.platforms[state.currentPlatform]
+        ? state.currentPlatform
+        : state.platformKeys[0];
     const stringPlatform = state.platforms[p].name;
     const apps = state.platforms[p]?.apps ?? [];
 
@@ -347,7 +417,7 @@ export function renderApps() {
     doRender();
 
     const news = Array.from(grid.children) as HTMLElement[];
-    if (news.length && news.length == 1) {
+    if (news.length) {
         news.forEach((el, i) => {
             el.animate(
                 [{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
@@ -440,19 +510,30 @@ export async function openSteps(app: PlatformApp) {
 }
 
 export function redirectLink(link: string): string {
-    return `${window.location.origin}/redirect/?redirectUrl=${link}`;
+    const url = new URL('/redirect/', window.location.origin);
+    url.searchParams.set('redirectUrl', link);
+    return url.toString();
 }
 
 export function buildDeepLink(app: PlatformApp): string {
-    return (app.urlScheme || '') + (state.subscriptionUrl || '');
+    const subscriptionUrl = state.subscriptionUrl || '';
+    if (app.isNeedBase64Encoding) {
+        return (app.urlScheme || '') + btoa(subscriptionUrl);
+    }
+
+    return (app.urlScheme || '') + encodeURIComponent(subscriptionUrl);
 }
 
 export function renderLinks() {
     const subscriptionUrl = state.subscriptionUrl;
     if (!subscriptionUrl) {
-        byId('linksSection')?.remove();
+        byId('copyMainLinkBtn')?.setAttribute('hidden', '');
+        byId('qrMainLinkBtn')?.setAttribute('hidden', '');
         return;
     }
+
+    byId('copyMainLinkBtn')?.removeAttribute('hidden');
+    byId('qrMainLinkBtn')?.removeAttribute('hidden');
 
     byId('copyMainLinkBtn')?.addEventListener('click', async () => {
         if (subscriptionUrl) {
@@ -537,24 +618,27 @@ export async function initApp() {
     await hookContentLoader();
 
     if (isTelegram()) {
-        const initDataRaw = retrieveRawInitData();
-        console.log('initDataRaw', initDataRaw);
-        const userResponse = await axios.get<InitData>(
-            "/auth",
-            {headers: {Authorization: `tma ${initDataRaw}`}}
-        );
-        console.log('userResponse', userResponse);
-        const infoResponse = await axios.get<UserInfo>(
-            `/info`,
-            {headers: {Authorization: `tma ${initDataRaw}`}}
-        );
-        console.log('infoResponse', infoResponse);
+        try {
+            const initDataRaw = retrieveRawInitData();
+            console.log('initDataRaw', initDataRaw);
+            await axios.get(
+                "/auth",
+                {headers: {Authorization: `tma ${initDataRaw}`}}
+            );
+            const infoResponse = await axios.get<UserInfo>(
+                `/info`,
+                {headers: {Authorization: `tma ${initDataRaw}`}}
+            );
+            console.log('infoResponse', infoResponse);
 
-        state.subscriptionUrl = infoResponse.data.sub;
-        state.user = infoResponse.data.user;
+            state.subscriptionUrl = infoResponse.data.sub;
+            state.user = infoResponse.data.user;
+        } catch (error) {
+            console.error('Telegram bootstrap failed', error);
+        }
     }
 
-    const platformKeys = Object.keys(state.platforms);
+    const platformKeys = Object.keys(state.platforms || {});
     const saved = localStorage.getItem('platform') || '';
     const ua = navigator.userAgent.toLowerCase();
     const guess =
@@ -565,8 +649,10 @@ export async function initApp() {
                         ua.includes('linux') ? 'linux' :
                             platformKeys[0];
 
-    const currentPlatform = platformKeys.includes(saved) ? saved :
-        (platformKeys.includes(guess) ? guess : platformKeys[0]);
+    const currentPlatform = platformKeys.length
+        ? (platformKeys.includes(saved) ? saved :
+            (platformKeys.includes(guess) ? guess : platformKeys[0]))
+        : null;
 
     state.platformKeys = platformKeys;
     state.currentPlatform = currentPlatform;

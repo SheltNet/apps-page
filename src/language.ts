@@ -14,7 +14,7 @@ export function setupLanguage() {
 }
 
 function setupLanguageButton() {
-    const btn = byId('languageButton');
+    const btn = byId('langBtn');
     if (!btn) return;
 
     if (isTelegram() && telegramUser?.language_code) {
@@ -36,9 +36,7 @@ function setupLanguageDialog() {
     const localLanguage = localStorage.getItem('language') || state.locale;
 
     radios.forEach(radio => {
-        if (radio.value === localLanguage) {
-            radio.setAttribute('checked', '');
-        }
+        radio.checked = radio.value === localLanguage;
 
         radio.addEventListener('change', () => {
             localStorage.setItem('language', radio.value);
@@ -48,17 +46,7 @@ function setupLanguageDialog() {
 }
 
 export async function hookContentLoader(): Promise<void> {
-    return new Promise(async (resolve) => {
-        if (isTelegram()) {
-            await getAndApplyDefaultLocale();
-            return resolve();
-        }
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            await getAndApplyDefaultLocale();
-            return resolve();
-        });
-    });
+    await getAndApplyDefaultLocale();
 }
 
 export async function getAndApplyDefaultLocale() {
@@ -73,7 +61,10 @@ function isSupported(locale: string) {
 }
 
 function supportedOrDefault(locales: string[]) {
-    return localStorage.getItem('language') || locales.find(isSupported) || state.defaultLocale;
+    const saved = localStorage.getItem('language');
+    if (saved && isSupported(saved)) return saved;
+
+    return locales.find(isSupported) || state.defaultLocale;
 }
 
 function browserLocales(languageCodeOnly: boolean = false) {
@@ -93,8 +84,23 @@ async function setLocale(newLocale: string) {
 }
 
 async function fetchTranslationsFor(newLocale: string): Promise<Record<string, string>> {
-    const response = await fetch(`/lang/${newLocale}.json`);
-    return await response.json();
+    try {
+        const response = await fetch(`/lang/${newLocale}.json`);
+        if (response.ok) return await response.json();
+    } catch {
+        // fall through to default locale
+    }
+
+    if (newLocale !== state.defaultLocale) {
+        try {
+            const fallback = await fetch(`/lang/${state.defaultLocale}.json`);
+            if (fallback.ok) return await fallback.json();
+        } catch {
+            // ignore and return empty map
+        }
+    }
+
+    return {};
 }
 
 function translatePage() {
@@ -105,5 +111,6 @@ function translatePage() {
 
 function translateElement(element: any) {
     const key = element.getAttribute("data-i18n-key") || state.defaultLocale;
-    element.innerText = state.translations[key];
+    const fallback = element.textContent || key;
+    element.innerText = state.translations[key] ?? fallback;
 }

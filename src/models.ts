@@ -39,6 +39,7 @@ export interface Platform {
 export interface Branding {
     name?: string;
     logo?: string;
+    logoUrl?: string;
     supportUrl?: string;
 }
 
