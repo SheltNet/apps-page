@@ -1,0 +1,7 @@
+services:
+  apps-page:
+    image: ${IMAGE:-gitea.mlgt.ru/sheltnet/apps-page:latest}
+    restart: unless-stopped
+
+    ports:
+      - "${HTTP_PORT:-8080}:80"

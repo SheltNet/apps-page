@@ -1,43 +1,53 @@
-# Apps Page
+# SheltNet Apps Page
 
-Telegram Mini App for showing subscription info and platform-specific app links.
-
-## Stack
-- Vite
-- TypeScript
-- Material Web / Material 3
-- Telegram WebApp SDK
-- QR code generation
+Subscription page and platform-specific application catalog for SheltNet.
 
 ## Features
-- Reads app state from inline `__STATE__` or falls back to `public/app-config.json`
-- Shows branding, subscription details, and app cards
-- Supports locale switching via `public/lang/*.json`
-- Uses a custom Material 3 segmented control for platform selection
-- Supports Telegram actions like open link, copy link, QR code, and steps dialog
-- Applies theme early in `index.html` to avoid flash on load
 
-## Scripts
+- Standalone and Telegram Mini App support
+- Subscription links and QR codes
+- Platform-specific installation instructions
+- Light and dark themes
+- Localization
+
+## Stack
+
+TypeScript, Vite, Material 3, Telegram WebApp SDK, Nginx, Docker.
+
+## Configuration
+
+The fallback application catalog is defined in `public/app-config.json`. The page also supports server-provided state through `__STATE__`.
+
+## Docker Compose
+
 ```bash
-npm install
+cp .env.example .env
+docker compose up -d --pull always
+```
+
+### Local image
+
+```bash
+docker build -t apps-page:local .
+IMAGE=apps-page:local docker compose up -d --pull never
+```
+
+The page is available at `http://localhost:8080` by default.
+
+## Local Development
+
+```bash
+npm ci
 npm run dev
+```
+
+## Production Build
+
+```bash
 npm run build
 npm run preview
 ```
 
-## Project Layout
-- `index.html` - app shell, early theme bootstrap, Telegram SDK
-- `src/main.ts` - bootstrap entry point
-- `src/app.ts` - config loading, branding, platform UI, dialogs, app rendering
-- `src/theme.ts` - theme mode handling and Telegram/system binding
-- `src/language.ts` - locale loading and translation hooks
-- `src/telegram.ts` - Telegram WebApp setup and bindings
-- `src/utils.ts` - shared DOM, formatting, and Telegram helpers
-- `src/models.ts` - app data types
-- `public/app-config.json` - fallback app configuration
-- `public/lang/*.json` - translations
+## License
 
-## Notes
-- The app is designed to run inside Telegram, but falls back gracefully outside it.
-- `npm run build` must pass TypeScript checks before bundling.
-- The segmented control is custom because the Material chip implementation was too fragile for the desired animation and layout.
+[SheltNet Personal Use License 1.0](LICENSE).
