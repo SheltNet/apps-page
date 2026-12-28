@@ -1,32 +1,30 @@
+import '@material/web/button/elevated-button.js';
+import '@material/web/button/filled-button.js';
+import '@material/web/button/filled-tonal-button.js';
+import '@material/web/button/outlined-button.js';
+import '@material/web/button/text-button.js';
+import '@material/web/dialog/dialog.js';
+import '@material/web/icon/icon.js';
+import '@material/web/iconbutton/icon-button.js';
+import '@material/web/radio/radio.js';
 import {
-    byId,
-    copyTextToClipboard,
+    byId, diffCalendarDays,
     escapeHtml,
-    formatReadableBytes,
-    getCssVar,
+    getExpireTimeFull,
+    getMaterialColor, humanReadable,
     isTelegram,
     openLink,
     openTelegramLink,
-    telegramUser,
-    toast,
+    toast
 } from './utils';
-import {addOnLocaleChangedListener, hookContentLoader} from './language.ts';
-import {
-    type AppState,
-    type Platform,
-    type PlatformApp,
-    type Step,
-    type UserInfo,
-    UserStatus,
-} from './models.ts';
-import {
-    getAppButtonStyle,
-    getThemeSelection,
-    hookThemeToggle,
-    setThemeSelection,
-    updateThemeToggleIcon,
-} from './theme.ts';
-import QRCodeStyling from 'qr-code-styling';
+import {addOnLocaleChangedListener, hookContentLoader} from "./language.ts";
+import type {MdDialog} from "@material/web/dialog/dialog.js";
+import type {MdFilledTonalButton} from "@material/web/button/filled-tonal-button.js";
+import {type AppState, type Platform, type PlatformApp, type Step, type UserInfo, UserStatus} from "./models.ts";
+import {getAppButtonStyle, hookThemeToggle} from "./theme.ts";
+import QRCodeStyling from "qr-code-styling";
+import axios from "axios";
+import {retrieveRawInitData} from "@tma.js/bridge";
 
 declare global {
     // noinspection JSUnusedGlobalSymbols
@@ -36,8 +34,8 @@ declare global {
 }
 
 export let state: AppState = createInitialState();
-
-const DIALOG_ANIMATION_MS = 110;
+let platformSegmentResizeObserver: ResizeObserver | null = null;
+let platformSegmentSyncRaf = 0;
 
 type PublicConfig = {
     branding?: {
@@ -51,19 +49,6 @@ type PublicConfig = {
     platforms?: Record<string, Platform>;
     subscriptionUrl?: string;
     user?: UserInfo['user'];
-};
-
-type SubscriptionStatusTone = 'active' | 'warning' | 'expired' | 'disabled' | 'neutral';
-
-type TrafficSnapshot = {
-    download: number;
-    upload: number;
-    total: number;
-    quota: number | null;
-    hasTraffic: boolean;
-    downloadShare: number;
-    uploadShare: number;
-    progress: number | null;
 };
 
 function createInitialState(): AppState {
@@ -80,76 +65,15 @@ function createInitialState(): AppState {
     };
 }
 
-export function string(key: string): string {
-    return state.translations[key] ?? '';
+export function string(key: string): string | null {
+    return state.translations[key];
 }
 
-function icon(name: string): string {
-    return `<span class="material-symbols-rounded" aria-hidden="true">${escapeHtml(name)}</span>`;
-}
-
-function createButton(className: string, html: string): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.innerHTML = html;
-    return button;
-}
-
-function showDialog(dialog: HTMLDialogElement): void {
-    dialog.classList.remove('is-closing');
-    dialog.classList.remove('is-visible');
-    if (!dialog.open) dialog.showModal();
-    requestAnimationFrame(() => dialog.classList.add('is-visible'));
-}
-
-function closeDialog(dialog: HTMLDialogElement): void {
-    if (!dialog.open || dialog.classList.contains('is-closing')) return;
-    dialog.classList.add('is-closing');
-    dialog.classList.remove('is-visible');
-    window.setTimeout(() => {
-        dialog.classList.remove('is-closing');
-        dialog.classList.remove('is-visible');
-        dialog.close();
-    }, DIALOG_ANIMATION_MS);
-}
-
-function setupDialogAnimations(): void {
-    document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dialog) => {
-        dialog.addEventListener('cancel', (event) => {
-            event.preventDefault();
-            closeDialog(dialog);
-        });
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) closeDialog(dialog);
-        });
-    });
-}
-
-function getPlatformGuess(platformKeys: string[]): string {
-    const ua = navigator.userAgent.toLowerCase();
-    const guess = ua.includes('android') ? 'android'
-        : (ua.includes('iphone') || ua.includes('ipad')) ? 'ios'
-            : ua.includes('mac') ? 'macos'
-                : ua.includes('win') ? 'windows'
-                    : ua.includes('linux') ? 'linux'
-                        : platformKeys[0];
-
-    return platformKeys.includes(guess) ? guess : platformKeys[0];
-}
-
-function resolvePlatformKey(platformKeys: string[], saved: string): string | null {
-    if (!platformKeys.length) return null;
-    if (platformKeys.includes(saved)) return saved;
-    return getPlatformGuess(platformKeys);
-}
-
-export function readState(id = '__STATE__'): AppState | null {
+export function readState(id = "__STATE__"): AppState | null {
     const el = document.getElementById(id);
     if (!el) return null;
-
     try {
-        const data: AppState = JSON.parse(el.textContent || 'null');
+        const data: AppState = JSON.parse(el.textContent || "null");
         el.remove();
         window.__STATE__ = data;
         return data;
@@ -201,315 +125,232 @@ export async function initializeState(): Promise<void> {
     }
 }
 
-function applyBranding(): void {
+function applyBranding() {
+    const b = state.branding;
+
     const title = byId('brand-title');
-    if (title) title.textContent = state.branding.name || 'Apps';
+    if (title && b.name && isTelegram()) title.textContent = b.name;
 
     const img = byId<HTMLImageElement>('brandLogo');
-    if (img) {
-        if (state.branding.logo) {
-            img.src = state.branding.logo;
-            img.hidden = false;
-        } else {
-            img.hidden = true;
+    if (img && b.logo && isTelegram()) {
+        img.src = b.logo;
+        img.hidden = false;
+    }
+
+    const brandActions = byId("brand-actions");
+    if (!brandActions) return;
+
+    if (!isTelegram() && !byId('themeBtn')) {
+        const themeBtn = document.createElement('md-icon-button');
+        themeBtn.classList.add('pressable');
+        themeBtn.id = 'themeBtn';
+        themeBtn.innerHTML = '<md-icon>brightness_auto</md-icon>';
+        brandActions.appendChild(themeBtn);
+    }
+
+    if (!byId("langBtn")) {
+        const langBtn = document.createElement('md-icon-button');
+        langBtn.classList.add('pressable');
+        langBtn.id = "langBtn";
+        langBtn.innerHTML = '<md-icon>language</md-icon>';
+        langBtn.addEventListener('click', () => void showLanguageDialog());
+        brandActions.appendChild(langBtn);
+    }
+
+    let support = byId("supportBtn")
+
+    if (!support) {
+        if (!isTelegram() || !b.supportUrl) return;
+        support = document.createElement('md-filled-tonal-button');
+        support.classList.add('pressable');
+        support.id = "supportBtn";
+        (support as MdFilledTonalButton).hasIcon = true;
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support')}`;
+        support.addEventListener('click', () => openTelegramLink(b.supportUrl!));
+        brandActions.appendChild(support);
+    } else {
+        support.innerHTML = `<md-icon slot="icon">support_agent</md-icon> ${string('support') ?? 'Support'}`;
+    }
+}
+
+function applySubInfo() {
+    const container = byId('subRowsContainer');
+    if (!container) return;
+
+    const user = state.user;
+    console.log('user', user);
+
+    if (!isTelegram() || !user) {
+        container.remove();
+        return;
+    }
+
+    const rows: Record<string, string> = {};
+    if (user.title) {
+        rows[string('info-username')!] = user.title;
+    }
+
+    rows[string('info-status')!] = user.status;
+
+    if (user.expiredAt) {
+        rows[string('info-expires-at')!] = getExpireTimeFull(user.expiredAt);
+
+        const daysLeft = diffCalendarDays(new Date(), user.expiredAt);
+
+        // TODO: 03-Nov-25, Danil Nikolaev: full time until
+        rows[string('info-time-left')!] = `${daysLeft}`;
+    }
+
+    rows[string('info-traffic-used')!] = `${humanReadable(user.upload)} ⬆️` + '<br>' + `${humanReadable(user.download)} ⬇️`;
+
+    console.log('rows', rows);
+
+    for (const k in rows) {
+        const v = rows[k];
+
+        const row = document.createElement('div');
+        row.classList.add('info-row');
+
+        const label = document.createElement('span');
+        label.classList.add('info-label');
+        label.textContent = k;
+
+        const value = document.createElement('span');
+        value.classList.add('info-value');
+        if (k === string('info-status')!) {
+            value.classList.add('badge');
+            switch(v) {
+                case UserStatus.ACTIVE:
+                    value.classList.add('badge-active');
+                    break;
+                case UserStatus.DISABLED:
+                    value.classList.add('badge-disabled');
+                    break;
+                default:
+                    value.classList.add('badge-expired');
+                    break;
+            }
         }
-    }
+        value.innerHTML = v;
 
-    const support = byId<HTMLButtonElement>('supportBtn');
-    if (support) {
-        const hasSupport = Boolean(state.branding.supportUrl);
-        support.hidden = !hasSupport;
-        support.disabled = !hasSupport;
-        support.setAttribute('aria-label', string('support') || 'Support');
-        support.title = string('support') || 'Support';
-        support.onclick = hasSupport ? () => openTelegramLink(state.branding.supportUrl!) : null;
-        support.innerHTML = icon('support_agent');
-    }
-
-    syncActionLabels();
-    updateThemeToggleIcon();
-}
-
-function syncActionLabels(): void {
-    const themeBtn = byId<HTMLButtonElement>('themeBtn');
-    if (themeBtn) {
-        const label = string('action-theme') || 'Theme';
-        themeBtn.title = label;
-        themeBtn.setAttribute('aria-label', label);
-    }
-
-    const langBtn = byId<HTMLButtonElement>('langBtn');
-    if (langBtn) {
-        const label = string('dialog-language-title') || 'Language';
-        langBtn.title = label;
-        langBtn.setAttribute('aria-label', label);
-    }
-
-    const copyBtn = byId<HTMLButtonElement>('copyMainLinkBtn');
-    if (copyBtn) {
-        const label = string('action-copy-link') || 'Copy';
-        copyBtn.title = label;
-        copyBtn.setAttribute('aria-label', label);
-    }
-
-    const qrBtn = byId<HTMLButtonElement>('qrMainLinkBtn');
-    if (qrBtn) {
-        const label = string('action-show-qr') || 'QR';
-        qrBtn.title = label;
-        qrBtn.setAttribute('aria-label', label);
+        row.append(label, value);
+        container.append(row);
     }
 }
 
-function getLocalePrefix(locale: string): 'ru' | 'en' {
-    return locale.startsWith('ru') ? 'ru' : 'en';
-}
-
-function formatBytes(value: number): string {
-    const locale = getLocalePrefix(state.locale);
-    return formatReadableBytes(value, locale);
-}
-
-function formatDateTime(value: number): string {
-    return new Intl.DateTimeFormat(getLocalePrefix(state.locale) === 'ru' ? 'ru-RU' : 'en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(new Date(value));
-}
-
-function normalizeUserStatus(status?: string): UserStatus | 'UNKNOWN' {
-    if (!status) return 'UNKNOWN';
-    return Object.values(UserStatus).includes(status as UserStatus) ? status as UserStatus : 'UNKNOWN';
-}
-
-function getUserDisplayName(): string {
-    const user = state.user;
-    const telegram = telegramUser;
-    const candidates = [
-        user?.title,
-        telegram ? [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim() : '',
-        telegram?.username ? `@${telegram.username}` : '',
-        user?.telegramId ? `Telegram ID ${user.telegramId}` : '',
-        user?.id ? `ID ${user.id}` : '',
-    ];
-
-    return candidates.find((value) => Boolean(value && value.trim()))?.trim() || string('user-unknown') || 'Unknown user';
-}
-
-function getSubscriptionStatusMeta(): { label: string; tone: SubscriptionStatusTone; subtitle: string } {
-    const user = state.user;
-    const status = normalizeUserStatus(user?.status);
-    const expiredAt = user?.expiredAt;
-    const now = Date.now();
-    const isPastDue = typeof expiredAt === 'number' && expiredAt > 0 && expiredAt <= now;
-
-    if (status === 'UNKNOWN') {
-        return {label: string('status-unknown') || 'Unknown', tone: 'neutral', subtitle: ''};
-    }
-
-    if (status === UserStatus.NOT_REGISTERED) {
-        return {label: string('status-not-registered') || 'Not registered', tone: 'disabled', subtitle: ''};
-    }
-
-    if (status === UserStatus.DISABLED) {
-        return {label: string('status-disabled') || 'Disabled', tone: 'disabled', subtitle: ''};
-    }
-
-    if (status === UserStatus.EXPIRED || isPastDue) {
-        const subtitle = expiredAt ? `${string('status-expired-at') || 'Expired at'} ${formatDateTime(expiredAt)}` : '';
-        return {label: string('status-expired') || 'Expired', tone: 'expired', subtitle};
-    }
-
-    if (status === UserStatus.EXHAUSTED) {
-        return {label: string('status-exhausted') || 'Traffic exhausted', tone: 'warning', subtitle: ''};
-    }
-
-    return {label: string('status-active') || 'Active', tone: 'active', subtitle: expiredAt ? `${string('status-expires-at') || 'Expires at'} ${formatDateTime(expiredAt)}` : ''};
-}
-
-function getTrafficSnapshot(): TrafficSnapshot {
-    const download = Math.max(0, state.user?.download ?? 0);
-    const upload = Math.max(0, state.user?.upload ?? 0);
-    const total = download + upload;
-    const quota = typeof state.user?.totalTraffic === 'number' && state.user.totalTraffic > 0 ? state.user.totalTraffic : null;
-    const hasTraffic = Boolean(total || quota !== null);
-
-    if (quota) {
-        const progress = Math.min(total / quota, 1);
-        return {
-            download,
-            upload,
-            total,
-            quota,
-            hasTraffic,
-            downloadShare: total > 0 ? download / total : 0,
-            uploadShare: total > 0 ? upload / total : 0,
-            progress,
-        };
-    }
-
-    return {
-        download,
-        upload,
-        total,
-        quota: null,
-        hasTraffic,
-        downloadShare: total > 0 ? download / total : 0,
-        uploadShare: total > 0 ? upload / total : 0,
-        progress: null,
-    };
-}
-
-function renderSubscriptionCard(): void {
-    const userName = byId('userName');
-    const statusBadge = byId('subscriptionStatusBadge');
-    const statusLine = byId('subscriptionStatusLine');
-    const trafficState = byId('trafficState');
-    const trafficBar = byId<HTMLElement>('trafficBar');
-    const trafficDownload = byId<HTMLElement>('trafficDownload');
-    const trafficUpload = byId<HTMLElement>('trafficUpload');
-    const trafficDownloadValue = byId('trafficDownloadValue');
-    const trafficUploadValue = byId('trafficUploadValue');
-    const trafficTotalValue = byId('trafficTotalValue');
-    const trafficHint = byId('trafficHint');
-    const copyBtn = byId<HTMLButtonElement>('copyMainLinkBtn');
-    const qrBtn = byId<HTMLButtonElement>('qrMainLinkBtn');
-    const link = state.subscriptionUrl?.trim() || '';
-
-    if (userName) {
-        userName.textContent = getUserDisplayName();
-    }
-
-    const status = getSubscriptionStatusMeta();
-    if (statusBadge) {
-        statusBadge.textContent = status.label;
-        statusBadge.className = `badge badge-${status.tone}`;
-    }
-
-    if (statusLine) {
-        statusLine.textContent = status.subtitle;
-        statusLine.hidden = !statusLine.textContent;
-    }
-
-    const traffic = getTrafficSnapshot();
-    if (trafficState) {
-        trafficState.hidden = !traffic.hasTraffic;
-    }
-
-    if (trafficBar) {
-        trafficBar.classList.toggle('is-empty', !traffic.hasTraffic);
-    }
-
-    if (trafficDownload) {
-        const downloadWidth = traffic.quota ? (traffic.download / traffic.quota) * 100 : traffic.downloadShare * 100;
-        trafficDownload.style.width = traffic.download > 0 ? `${Math.min(100, downloadWidth)}%` : '0%';
-        trafficDownload.hidden = traffic.download <= 0;
-    }
-
-    if (trafficUpload) {
-        const uploadWidth = traffic.quota ? (traffic.upload / traffic.quota) * 100 : traffic.uploadShare * 100;
-        const remainingWidth = traffic.quota ? Math.max(0, 100 - (traffic.download / traffic.quota) * 100) : 100;
-        trafficUpload.style.width = traffic.upload > 0 ? `${Math.min(remainingWidth, uploadWidth)}%` : '0%';
-        trafficUpload.hidden = traffic.upload <= 0;
-    }
-
-    if (trafficDownloadValue) trafficDownloadValue.textContent = formatBytes(traffic.download);
-    if (trafficUploadValue) trafficUploadValue.textContent = formatBytes(traffic.upload);
-    if (trafficTotalValue) {
-        trafficTotalValue.textContent = traffic.quota ? `${formatBytes(traffic.total)} / ${formatBytes(traffic.quota)}` : formatBytes(traffic.total);
-    }
-
-    if (trafficHint) {
-        trafficHint.textContent = traffic.quota
-            ? `${Math.round((traffic.progress ?? 0) * 100)}% ${string('traffic-used') || 'used'}`
-            : (traffic.hasTraffic ? (string('traffic-total') || 'Overall traffic') : (string('traffic-empty') || 'No traffic yet'));
-    }
-
-    const linkAvailable = Boolean(link);
-    if (copyBtn) {
-        copyBtn.disabled = !linkAvailable;
-        copyBtn.setAttribute('aria-disabled', String(!linkAvailable));
-        copyBtn.title = linkAvailable ? (string('action-copy-link') || 'Copy') : (string('subscription-link-missing') || 'Link unavailable');
-    }
-
-    if (qrBtn) {
-        qrBtn.disabled = !linkAvailable;
-        qrBtn.setAttribute('aria-disabled', String(!linkAvailable));
-        qrBtn.title = linkAvailable ? (string('action-show-qr') || 'QR') : (string('subscription-link-missing') || 'Link unavailable');
-    }
-}
-
-export async function buildTabs(): Promise<void> {
+export async function buildTabs() {
     const platformsWrapper = byId('platformsWrapper');
     if (!platformsWrapper) return;
 
-    platformsWrapper.replaceChildren();
+    (platformsWrapper as HTMLElement).innerHTML = '';
+
+    platformSegmentResizeObserver?.disconnect();
+    platformSegmentResizeObserver = null;
 
     const platforms = document.createElement('div');
     platforms.id = 'platformTabs';
-    platforms.className = 'platform-list';
+    platforms.className = 'platform-segmented';
     platformsWrapper.appendChild(platforms);
+
+    const indicator = document.createElement('div');
+    indicator.className = 'platform-segmented__indicator';
+    platforms.appendChild(indicator);
 
     if (!state.platforms) return;
 
     state.platformKeys = Object.keys(state.platforms);
     if (!state.platformKeys.length) return;
-
     const saved = localStorage.getItem('platform') || '';
-    state.currentPlatform = resolvePlatformKey(state.platformKeys, saved);
+    const ua = navigator.userAgent.toLowerCase();
+    const guess =
+        ua.includes('android') ? 'android' :
+            (ua.includes('iphone') || ua.includes('ipad')) ? 'ios' :
+                ua.includes('mac') ? 'macos' :
+                    ua.includes('win') ? 'windows' :
+                        state.platformKeys[0];
+
+    state.currentPlatform =
+        state.platformKeys.includes(saved) ? saved :
+            (state.platformKeys.includes(guess) ? guess : state.platformKeys[0]);
 
     const platformButtons: HTMLButtonElement[] = [];
 
-    state.platformKeys.forEach((key) => {
+    state.platformKeys.forEach((k) => {
         const platform = document.createElement('button');
         platform.type = 'button';
-        platform.className = 'platform-list__item';
-        platform.dataset.platform = key;
-        platform.setAttribute('aria-pressed', key === state.currentPlatform ? 'true' : 'false');
-
-        const platformIcon = state.platforms[key].icon || null;
-        if (platformIcon) {
-            const iconElement = document.createElement('span');
-            iconElement.className = 'material-symbols-rounded platform-list__icon';
-            iconElement.setAttribute('aria-hidden', 'true');
-            iconElement.innerHTML = platformIcon;
+        platform.className = 'platform-segmented__item';
+        platform.dataset.platform = k;
+        platform.setAttribute('aria-pressed', k === state.currentPlatform ? 'true' : 'false');
+        const icon = state.platforms[k].icon || null;
+        if (icon) {
+            const iconElement = document.createElement('md-icon');
+            iconElement.className = 'platform-segmented__icon';
+            iconElement.innerHTML = icon;
             platform.appendChild(iconElement);
         }
 
         const content = document.createElement('span');
-        content.className = 'platform-list__label';
-        content.textContent = state.platforms[key].name || key;
+        content.className = 'platform-segmented__label';
+        const label = state.platforms[k].name || k;
+        content.textContent = label;
         platform.appendChild(content);
 
-        const count = document.createElement('span');
-        count.className = 'platform-list__count';
-        count.textContent = String(state.platforms[key].apps?.length ?? 0);
-        platform.appendChild(count);
-
-        platform.classList.toggle('is-selected', key === state.currentPlatform);
+        platform.classList.toggle('is-selected', k === state.currentPlatform);
         platform.addEventListener('click', () => {
-            if (state.currentPlatform === key) return;
+            if (state.currentPlatform === k) {
+                return;
+            }
 
-            state.currentPlatform = key;
-            localStorage.setItem('platform', key);
+            state.currentPlatform = k;
+            localStorage.setItem('platform', k);
 
             platformButtons.forEach((button) => {
-                const selected = button.dataset.platform === key;
+                const selected = button.dataset.platform === k;
                 button.classList.toggle('is-selected', selected);
                 button.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
 
+            schedulePlatformSegmentSync(platforms, indicator, platformButtons);
+
             renderApps();
         });
-
         platformButtons.push(platform);
         platforms.appendChild(platform);
     });
+
+    const sync = () => schedulePlatformSegmentSync(platforms, indicator, platformButtons);
+    if ('ResizeObserver' in window) {
+        platformSegmentResizeObserver = new ResizeObserver(sync);
+        platformSegmentResizeObserver.observe(platforms);
+    }
+
+    sync();
 }
 
-export function renderSkeletons(): void {
+function schedulePlatformSegmentSync(control: HTMLElement, indicator: HTMLElement, buttons: HTMLButtonElement[]) {
+    if (platformSegmentSyncRaf) {
+        cancelAnimationFrame(platformSegmentSyncRaf);
+    }
+
+    platformSegmentSyncRaf = requestAnimationFrame(() => {
+        platformSegmentSyncRaf = 0;
+        const activeButton = buttons.find((button) => button.classList.contains('is-selected')) ?? buttons[0];
+        if (!activeButton) return;
+
+        const buttonRect = activeButton.getBoundingClientRect();
+        const x = Math.round(activeButton.offsetLeft - control.scrollLeft);
+        const y = Math.round(activeButton.offsetTop);
+        const w = Math.round(buttonRect.width);
+        const h = Math.round(buttonRect.height);
+
+        indicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        indicator.style.width = `${w}px`;
+        indicator.style.height = `${h}px`;
+        control.classList.add('is-ready');
+    });
+}
+
+export function renderSkeletons() {
     const section = byId('appsSection');
     if (!section) return;
 
@@ -519,255 +360,205 @@ export function renderSkeletons(): void {
     overlay.id = 'appsSkeletonOverlay';
     overlay.setAttribute('aria-hidden', 'true');
 
-    overlay.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+    let htmlValue = '';
+    for (let i = 0; i < 3; i++) {
+        htmlValue += `<div class="skeleton"></div>`;
+    }
+    overlay.innerHTML = htmlValue;
+
     section.appendChild(overlay);
 }
 
-export function clearSkeletons(): void {
-    byId('appsSkeletonOverlay')?.remove();
+export function clearSkeletons() {
+    const overlay = byId('appsSkeletonOverlay');
+    if (!overlay) return;
+    overlay.remove();
 }
 
-function appIconById(id: string): string {
-    const map: Record<string, string> = {
-        happ: 'shield',
-        happ_ios: 'shield',
-        happ_desktop: 'shield',
-        flclashx: 'rocket_launch',
-    };
-
+function appIconById(id: string) {
+    const map: Record<string, string> = {};
     return map[id] || 'apps';
 }
 
-function hasAppInstructions(app: PlatformApp): boolean {
-    return Boolean(
-        app.installationStep ||
-        app.additionalBeforeAddSubscriptionStep ||
-        app.addSubscriptionStep ||
-        app.additionalAfterAddSubscriptionStep ||
-        app.connectAndUseStep,
-    );
-}
-
-function getAppStepLabel(step: Step): string {
-    if (step.title?.[state.locale]) return step.title[state.locale];
-
-    switch (step.type) {
-        case 'install':
-            return string('step-install') || 'Install';
-        case 'before_subscription':
-            return string('step-before-subscription') || 'Before subscription';
-        case 'subscription':
-            return string('step-subscription') || 'Add subscription';
-        case 'after_subscription':
-            return string('step-after-subscription') || 'After subscription';
-        case 'use':
-            return string('step-use') || 'Use';
-        default:
-            return string('steps') || 'Steps';
-    }
-}
-
-function renderStepButtons(step: Step, app: PlatformApp): HTMLElement | null {
-    const buttons = document.createElement('div');
-    buttons.className = 'step-actions';
-
-    const renderedButtons = step.buttons?.filter((button) => Boolean(button.deepLink || button.url)) ?? [];
-    if (!renderedButtons.length && step.type !== 'subscription') return null;
-
-    if (step.type === 'subscription') {
-        if (!state.subscriptionUrl) return null;
-
-        const btn = createButton(getAppButtonStyle('filled'), `${icon('add_link')} ${escapeHtml(string('add-subscription') || 'Add subscription')}`);
-        btn.classList.add('app-action');
-        btn.addEventListener('click', () => {
-            const link = redirectLink(buildDeepLink(app));
-            if (link) openLink(link);
-        });
-        buttons.appendChild(btn);
-        return buttons;
-    }
-
-    renderedButtons.forEach((buttonData) => {
-        const style = getAppButtonStyle(buttonData.style);
-        const iconName = buttonData.icon || (step.type === 'install' ? 'download' : 'open_in_new');
-        const label = buttonData.label?.[state.locale] || (step.type === 'install' ? string('download') : string('open'));
-        const btn = createButton(style, `${icon(iconName)} ${escapeHtml(label || '')}`);
-        btn.classList.add('app-action');
-        if (buttonData.deepLink && !state.subscriptionUrl) {
-            btn.disabled = true;
-        } else {
-            btn.addEventListener('click', () => {
-                if (buttonData.deepLink) {
-                    const link = redirectLink(buildDeepLink(app));
-                    if (link) openLink(link);
-                } else if (buttonData.url) {
-                    openLink(buttonData.url);
-                }
-            });
-        }
-        buttons.appendChild(btn);
-    });
-
-    return buttons.childElementCount ? buttons : null;
-}
-
-function renderAppCard(app: PlatformApp): HTMLElement {
-    const card = document.createElement('article');
-    card.className = 'app-card';
-    if (app.isFeatured) card.classList.add('app-card--featured');
-
-    const head = document.createElement('div');
-    head.className = 'app-head';
-
-    const iconBox = document.createElement('div');
-    iconBox.className = 'app-icon';
-
-    const appIcon = document.createElement('span');
-    appIcon.className = 'material-symbols-rounded';
-    appIcon.setAttribute('aria-hidden', 'true');
-    appIcon.textContent = appIconById(app.id);
-    iconBox.appendChild(appIcon);
-
-    const body = document.createElement('div');
-    body.className = 'app-body';
-
-    const name = document.createElement('div');
-    name.className = 'app-name';
-    name.textContent = app.name;
-
-    const meta = document.createElement('div');
-    meta.className = 'app-meta';
-    meta.textContent = app.isFeatured ? (string('app-featured') || 'Recommended') : (string('app-available') || 'Available');
-
-    body.append(name, meta);
-    head.append(iconBox, body);
-    card.appendChild(head);
-
-    const actions = document.createElement('div');
-    actions.className = 'app-actions';
-
-    const installButtons = app.installationStep?.buttons?.filter((button) => Boolean(button.url)) ?? [];
-    if (installButtons.length) {
-        installButtons.forEach((buttonData) => {
-            const style = getAppButtonStyle(buttonData.style);
-            const iconName = buttonData.icon || 'download';
-            const label = buttonData.label?.[state.locale] || string('download') || 'Download';
-            const btn = createButton(style, `${icon(iconName)} ${escapeHtml(label)}`);
-            btn.classList.add('app-action');
-            btn.addEventListener('click', () => openLink(buttonData.url!));
-            actions.appendChild(btn);
-        });
-    }
-
-    if (state.subscriptionUrl && app.addSubscriptionStep) {
-        const addBtn = createButton(getAppButtonStyle('filled'), `${icon('add_link')} ${escapeHtml(string('add-subscription') || 'Add subscription')}`);
-        addBtn.classList.add('app-action');
-        addBtn.addEventListener('click', () => {
-            const link = redirectLink(buildDeepLink(app));
-            if (link) openLink(link);
-        });
-        actions.appendChild(addBtn);
-    }
-
-    if (hasAppInstructions(app)) {
-        const stepsBtn = createButton('btn btn-text', `${icon('menu_book')} ${escapeHtml(string('steps') || 'Steps')}`);
-        stepsBtn.classList.add('app-action');
-        stepsBtn.addEventListener('click', () => void openSteps(app));
-        actions.appendChild(stepsBtn);
-    }
-
-    if (actions.childElementCount) {
-        card.appendChild(actions);
-    }
-
-    return card;
-}
-
-export function renderApps(): void {
+export function renderApps() {
     const grid = byId('appsGrid');
     if (!grid) return;
 
     if (!state.platforms || !state.platformKeys.length) {
-        grid.innerHTML = `<div class="empty-state">${escapeHtml(string('platforms-empty') || 'No platforms found.')}</div>`;
+        grid.innerHTML = '<div class="muted">No config found.</div>';
         return;
     }
 
-    const platformKey = state.currentPlatform && state.platforms[state.currentPlatform] ? state.currentPlatform : state.platformKeys[0];
-    const platform = state.platforms[platformKey];
-    const apps = platform?.apps ?? [];
+    const p = state.currentPlatform && state.platforms[state.currentPlatform]
+        ? state.currentPlatform
+        : state.platformKeys[0];
+    const stringPlatform = state.platforms[p].name;
+    const apps = state.platforms[p]?.apps ?? [];
 
-    if (!apps.length) {
-        const platformName = platform?.name ? ` ${string('for') || 'for'} ${platform.name}` : '';
-        grid.innerHTML = `<div class="empty-state">${escapeHtml((string('platform-no-apps') || 'No apps available') + platformName)}</div>`;
-        return;
+    const doRender = () => {
+        grid.innerHTML = '';
+        if (!apps.length) {
+            grid.innerHTML = `<div class="muted">No apps configured for ${escapeHtml(stringPlatform)}.</div>`;
+            return;
+        }
+
+        apps.forEach((app) => {
+            const card = document.createElement('md-elevated-card');
+            card.className = 'app-card';
+
+            const head = document.createElement('div');
+            head.className = 'app-head';
+
+            const iconBox = document.createElement('div');
+            iconBox.className = 'app-icon';
+
+            const icon = document.createElement('md-icon');
+            icon.textContent = appIconById(app.id);
+            iconBox.appendChild(icon);
+
+            const name = document.createElement('div');
+            name.className = 'app-name';
+            name.textContent = app.name;
+            head.appendChild(iconBox);
+            head.appendChild(name);
+
+            const actions = document.createElement('div');
+            actions.className = 'app-actions';
+
+            app.installationStep?.buttons?.forEach((b) => {
+                const b1 = document.createElement(getAppButtonStyle(b.style));
+                b1.setAttribute('data-action', 'install');
+                b1.innerHTML = `<md-icon slot="icon">${b.icon || 'download'}</md-icon> ${b.label?.[state.locale] || string('download')}`;
+                b1.addEventListener('click', () => {
+                    console.log('jopa', b.url);
+                    openLink(b.url!);
+
+                });
+                actions.appendChild(b1);
+            });
+
+            if (isTelegram() && app.addSubscriptionStep && state.subscriptionUrl) {
+                const addSubBtn = document.createElement(getAppButtonStyle('filled'));
+                addSubBtn.setAttribute('data-action', 'add');
+                addSubBtn.innerHTML = `<md-icon slot="icon">add_link</md-icon>${string('add-subscription')}`;
+                addSubBtn.addEventListener('click', () => {
+                    const link = redirectLink(buildDeepLink(app));
+                    console.log('link', link);
+                    openLink(link);
+                });
+                actions.appendChild(addSubBtn);
+            }
+
+            if (isTelegram()) {
+                const stepsBtn = document.createElement('md-outlined-button');
+                stepsBtn.setAttribute('data-action', 'steps');
+                stepsBtn.innerHTML = `<md-icon slot="icon">menu_book</md-icon>${string('steps')}`;
+                stepsBtn.addEventListener('click', () => void openSteps(app));
+                actions.appendChild(stepsBtn);
+            }
+
+            card.appendChild(head);
+            card.appendChild(actions);
+            grid.appendChild(card);
+        });
+    };
+
+    doRender();
+
+    const news = Array.from(grid.children) as HTMLElement[];
+    if (news.length) {
+        news.forEach((el, i) => {
+            el.animate(
+                [{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
+                {duration: 220, delay: i * 18, easing: 'cubic-bezier(.2,0,0,1)'}
+            );
+        });
     }
-
-    const fragment = document.createDocumentFragment();
-    apps.forEach((app) => {
-        fragment.appendChild(renderAppCard(app));
-    });
-
-    grid.replaceChildren(fragment);
 }
 
-function renderStepBlock(step: Step, app: PlatformApp): HTMLElement | null {
-    const block = document.createElement('div');
-    block.className = 'step';
-
-    const title = document.createElement('h4');
-    title.textContent = getAppStepLabel(step);
-    block.appendChild(title);
-
-    const text = step.description?.[state.locale]?.trim();
-    if (text) {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        block.appendChild(paragraph);
-    }
-
-    const buttons = renderStepButtons(step, app);
-    if (buttons) {
-        block.appendChild(buttons);
-    }
-
-    if (!block.childElementCount) return null;
-    return block;
-}
-
-export async function openSteps(app: PlatformApp): Promise<void> {
-    const dlg = byId('stepsDialog') as HTMLDialogElement;
+export async function openSteps(app: PlatformApp) {
+    const dlg = byId('stepsDialog') as MdDialog;
     const titleEl = byId('stepsTitle');
     const host = byId('stepsContent');
     if (!dlg || !titleEl || !host) return;
 
-    titleEl.textContent = `${string('dialog-steps-title') || 'Setup steps'}: ${app.name}`;
+    titleEl.textContent = `${state.translations['dialog-steps-title']}: ${app.name}`;
     host.innerHTML = '';
 
     const blocks: Step[] = [];
 
-    if (app.installationStep) blocks.push({...app.installationStep, type: 'install'});
-    if (app.additionalBeforeAddSubscriptionStep) blocks.push({...app.additionalBeforeAddSubscriptionStep, type: 'before_subscription'});
-    if (app.addSubscriptionStep) blocks.push({...app.addSubscriptionStep, type: 'subscription'});
-    if (app.additionalAfterAddSubscriptionStep) blocks.push({...app.additionalAfterAddSubscriptionStep, type: 'after_subscription'});
-    if (app.connectAndUseStep) blocks.push({...app.connectAndUseStep, type: 'use'});
-
-    blocks.forEach((step) => {
-        const block = renderStepBlock(step, app);
-        if (block) host.appendChild(block);
-    });
-
-    if (!host.childElementCount) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        empty.textContent = string('steps-empty') || 'No instructions available.';
-        host.appendChild(empty);
+    if (app.installationStep) {
+        blocks.push({...app.installationStep, type: "install"});
     }
 
-    showDialog(dlg);
+    if (app.additionalBeforeAddSubscriptionStep) {
+        blocks.push({...app.additionalBeforeAddSubscriptionStep, type: "before_subscription"});
+    }
+
+    if (isTelegram() && state.subscriptionUrl && app.addSubscriptionStep) {
+        blocks.push(
+            {
+                ...app.addSubscriptionStep,
+                buttons: [{deepLink: true}],
+                type: "subscription"
+            }
+        );
+    }
+
+    if (app.additionalAfterAddSubscriptionStep) {
+        blocks.push({...app.additionalAfterAddSubscriptionStep, type: "after_subscription"});
+    }
+
+    if (app.connectAndUseStep) {
+        blocks.push({...app.connectAndUseStep, type: 'use'});
+    }
+
+    blocks.forEach((s) => {
+        const div = document.createElement('div');
+        div.className = 'step';
+
+        const title = s.title?.[state.locale] || (
+            s.type === 'install' ? string('step-install') :
+                s.type === 'subscription' ? string('step-subscription') :
+                    s.type === 'use' ? string('step-use') :
+                        null
+        );
+
+        const text = s.description?.[state.locale] || '';
+
+        div.innerHTML = `${title ? `<h4>${escapeHtml(title)}</h4>` : ''}<p>${escapeHtml(text)}</p>`;
+        if (s.buttons) {
+            s.buttons.forEach(b => {
+                const style = s.type === 'subscription' ? 'filled' : b.style;
+                const icon = b.icon || (s.type === 'subscription' ? 'add_link' :
+                    s.type === 'install' ? 'download' :
+                        'open_in_new');
+
+                const label = b.label?.[state.locale] || (s.type === 'install' ? string('download') :
+                    s.type === 'subscription' ? string('add-subscription') :
+                        string('open'));
+
+                const btn = document.createElement(getAppButtonStyle(style));
+                btn.innerHTML = `<md-icon slot="icon">${icon}</md-icon>${label}`;
+                btn.className = 'mt6';
+                btn.addEventListener('click', () => {
+                    if (b.deepLink) {
+                        const link = redirectLink(buildDeepLink(app));
+                        openLink(link);
+                    } else if (b.url) {
+                        openLink(b.url);
+                    }
+                });
+                div.appendChild(btn);
+            });
+        }
+        host.appendChild(div);
+    });
+
+    await dlg.show()
 }
 
 export function redirectLink(link: string): string {
-    if (!link) return '';
     const url = new URL('/redirect/', window.location.origin);
     url.searchParams.set('redirectUrl', link);
     return url.toString();
@@ -775,8 +566,6 @@ export function redirectLink(link: string): string {
 
 export function buildDeepLink(app: PlatformApp): string {
     const subscriptionUrl = state.subscriptionUrl || '';
-    if (!subscriptionUrl) return '';
-
     if (app.isNeedBase64Encoding) {
         return (app.urlScheme || '') + btoa(subscriptionUrl);
     }
@@ -784,166 +573,115 @@ export function buildDeepLink(app: PlatformApp): string {
     return (app.urlScheme || '') + encodeURIComponent(subscriptionUrl);
 }
 
-export function renderLinks(): void {
-    renderSubscriptionCard();
-}
-
-export async function showQR(text: string): Promise<void> {
-    const dlg = byId('qrDialog') as HTMLDialogElement;
-    const canvas = byId<HTMLElement>('canvasContainer');
-    if (!dlg || !canvas) return;
-
-    if (!text) {
-        toast(string('subscription-link-missing') || 'Link unavailable');
+export function renderLinks() {
+    const subscriptionUrl = state.subscriptionUrl;
+    if (!subscriptionUrl) {
+        byId('copyMainLinkBtn')?.setAttribute('hidden', '');
+        byId('qrMainLinkBtn')?.setAttribute('hidden', '');
         return;
     }
 
+    byId('copyMainLinkBtn')?.removeAttribute('hidden');
+    byId('qrMainLinkBtn')?.removeAttribute('hidden');
+
+    byId('copyMainLinkBtn')?.addEventListener('click', async () => {
+        if (subscriptionUrl) {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(subscriptionUrl);
+            } else {
+                copyToClipboardTelegram(subscriptionUrl);
+            }
+
+            toast(string('copied')!);
+        } else {
+            toast('No link');
+        }
+    });
+    byId('qrMainLinkBtn')?.addEventListener('click', () => {
+        if (subscriptionUrl) void showQR(subscriptionUrl);
+        else toast('No link');
+    });
+}
+
+function copyToClipboardTelegram(text: string) {
+    const tempInput = document.createElement("textarea");
+    tempInput.value = text;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    document.execCommand("copy");
+    document.body.removeChild(tempInput);
+}
+
+export async function showQR(text: string) {
+    const dlg = byId('qrDialog') as MdDialog;
+    const canvas = byId<HTMLCanvasElement>('canvasContainer');
+    if (!dlg || !canvas) return;
+
     canvas.innerHTML = '';
 
-    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
     try {
         const qrCode = new QRCodeStyling({
             width: 256,
             height: 256,
             data: text,
             type: 'canvas',
-            cornersSquareOptions: {type: 'extra-rounded'},
+            cornersSquareOptions: {
+                type: "extra-rounded"
+            },
             dotsOptions: {
-                color: getCssVar('app-primary').trim(),
-                type: 'extra-rounded',
+                color: getMaterialColor('primary'),
+                type: "extra-rounded"
             },
             backgroundOptions: {
-                color: getCssVar('app-card-bg-strong').trim(),
+                color: getMaterialColor('surface-container-high'),
             },
             margin: 1,
             qrOptions: {
-                errorCorrectionLevel: 'H',
-            },
+                errorCorrectionLevel: "H"
+            }
         });
 
         qrCode.append(canvas);
-        showDialog(dlg);
-    } catch (error) {
-        console.error(error);
-        canvas.innerHTML = '';
-        const message = document.createElement('div');
-        message.className = 'empty-state';
-        message.textContent = string('qr-render-failed') || 'Failed to render QR';
-        canvas.appendChild(message);
-        showDialog(dlg);
+        await dlg.show();
+    } catch (e) {
+        console.error(e);
+        const m = document.createElement('div');
+        m.className = 'muted';
+        m.textContent = 'Failed to render QR';
+        canvas.replaceWith(m);
     }
 }
 
 export async function showLanguageDialog(): Promise<void> {
-    const dlg = byId('languageDialog') as HTMLDialogElement;
+    const dlg = byId('languageDialog') as MdDialog;
     if (!dlg) return;
-
-    const current = localStorage.getItem('language') || 'system';
-    dlg.querySelectorAll<HTMLInputElement>('input[name="language"]').forEach((radio) => {
-        radio.checked = radio.value === current;
-    });
-
-    showDialog(dlg);
+    await dlg.show();
 }
 
-export async function showThemeDialog(): Promise<void> {
-    const dlg = byId('themeDialog') as HTMLDialogElement;
-    if (!dlg) return;
+export async function initApp() {
+    const subInfo = byId('subInfo');
+    if (subInfo && !isTelegram()) subInfo.remove();
 
-    syncThemeDialogSelection();
-    showDialog(dlg);
-}
-
-function syncThemeDialogSelection(): void {
-    const form = byId('themeForm');
-    if (!form) return;
-
-    const selection = getThemeSelection();
-    form.querySelectorAll<HTMLInputElement>('input[name="theme"]').forEach((radio) => {
-        radio.checked = radio.value === selection;
-    });
-}
-
-function setupThemeDialog(): void {
-    const dlg = byId('themeDialog') as HTMLDialogElement;
-    if (!dlg) return;
-
-    const form = byId('themeForm');
-    if (!form) return;
-
-    const radios = form.querySelectorAll<HTMLInputElement>('input[name="theme"]');
-    if (!radios.length) return;
-
-    syncThemeDialogSelection();
-
-    radios.forEach((radio) => {
-        radio.addEventListener('change', () => {
-            setThemeSelection(radio.value as 'system' | 'light' | 'dark');
-            updateThemeToggleIcon();
-            closeDialog(dlg);
-        });
-    });
-}
-
-function bindHeaderActions(): void {
-    const themeBtn = byId<HTMLButtonElement>('themeBtn');
-    themeBtn?.addEventListener('click', () => void showThemeDialog());
-
-    const langBtn = byId<HTMLButtonElement>('langBtn');
-    langBtn?.addEventListener('click', () => void showLanguageDialog());
-
-    const supportBtn = byId<HTMLButtonElement>('supportBtn');
-    if (supportBtn && state.branding.supportUrl) {
-        supportBtn.onclick = () => openTelegramLink(state.branding.supportUrl!);
-    }
-}
-
-function bindSubscriptionActions(): void {
-    const subscriptionUrl = state.subscriptionUrl?.trim() || '';
-
-    const copyBtn = byId<HTMLButtonElement>('copyMainLinkBtn');
-    if (copyBtn) {
-        copyBtn.onclick = async () => {
-            if (!subscriptionUrl) {
-                toast(string('subscription-link-missing') || 'Link unavailable');
-                return;
-            }
-
-            const copied = await copyTextToClipboard(subscriptionUrl);
-            toast(copied ? (string('copied') || 'Copied') : (string('copy-failed') || 'Copy failed'));
-        };
-    }
-
-    const qrBtn = byId<HTMLButtonElement>('qrMainLinkBtn');
-    if (qrBtn) {
-        qrBtn.onclick = () => {
-            if (subscriptionUrl) {
-                void showQR(subscriptionUrl);
-            } else {
-                toast(string('subscription-link-missing') || 'Link unavailable');
-            }
-        };
-    }
-}
-
-export async function initApp(): Promise<void> {
     renderSkeletons();
-    setupDialogAnimations();
     await hookContentLoader();
 
     if (isTelegram()) {
         try {
-            const initDataRaw = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
-            if (!initDataRaw) throw new Error('Telegram init data is empty');
+            const initDataRaw = retrieveRawInitData();
+            console.log('initDataRaw', initDataRaw);
+            await axios.get(
+                "/auth",
+                {headers: {Authorization: `tma ${initDataRaw}`}}
+            );
+            const infoResponse = await axios.get<UserInfo>(
+                `/info`,
+                {headers: {Authorization: `tma ${initDataRaw}`}}
+            );
+            console.log('infoResponse', infoResponse);
 
-            const headers = {Authorization: `tma ${initDataRaw}`};
-            await fetch('/auth', {headers});
-            const infoResponse = await fetch('/info', {headers});
-            if (!infoResponse.ok) throw new Error(`Info request failed: ${infoResponse.status}`);
-
-            const info = await infoResponse.json() as UserInfo;
-            state.subscriptionUrl = info.sub;
-            state.user = info.user;
+            state.subscriptionUrl = infoResponse.data.sub;
+            state.user = infoResponse.data.user;
         } catch (error) {
             console.error('Telegram bootstrap failed', error);
         }
@@ -951,46 +689,50 @@ export async function initApp(): Promise<void> {
 
     const platformKeys = Object.keys(state.platforms || {});
     const saved = localStorage.getItem('platform') || '';
+    const ua = navigator.userAgent.toLowerCase();
+    const guess =
+        ua.includes('android') ? 'android' :
+            (ua.includes('iphone') || ua.includes('ipad')) ? 'ios' :
+                ua.includes('mac') ? 'macos' :
+                    ua.includes('win') ? 'windows' :
+                        ua.includes('linux') ? 'linux' :
+                            platformKeys[0];
+
+    const currentPlatform = platformKeys.length
+        ? (platformKeys.includes(saved) ? saved :
+            (platformKeys.includes(guess) ? guess : platformKeys[0]))
+        : null;
 
     state.platformKeys = platformKeys;
-    state.currentPlatform = resolvePlatformKey(platformKeys, saved);
+    state.currentPlatform = currentPlatform;
 
     addOnLocaleChangedListener(() => {
-        applyBranding();
-        renderLinks();
         renderApps();
+        applyBranding();
     });
-
     applyBranding();
+    applySubInfo();
     hookThemeToggle();
-    setupThemeDialog();
-    bindHeaderActions();
-
     await buildTabs();
     renderApps();
     renderLinks();
-    bindSubscriptionActions();
     clearSkeletons();
 
     byId('stepsClose')?.addEventListener('click', () => {
-        const dialog = byId('stepsDialog') as HTMLDialogElement;
-        if (dialog) closeDialog(dialog);
+        const dialog = byId('stepsDialog') as any;
+        dialog?.close();
     });
 
     byId('qrClose')?.addEventListener('click', () => {
-        const dialog = byId('qrDialog') as HTMLDialogElement;
-        if (dialog) closeDialog(dialog);
+        const dialog = byId('qrDialog') as any;
+        dialog?.close();
     });
 
     byId('languageClose')?.addEventListener('click', () => {
-        const dialog = byId('languageDialog') as HTMLDialogElement;
-        if (dialog) closeDialog(dialog);
-    });
-
-    byId('themeClose')?.addEventListener('click', () => {
-        const dialog = byId('themeDialog') as HTMLDialogElement;
-        if (dialog) closeDialog(dialog);
+        const dialog = byId('languageDialog') as any;
+        dialog?.close();
     });
 
     state.loading = false;
 }
+

@@ -1,8 +1,5 @@
 import {resolve} from 'node:path'
-import {fileURLToPath} from 'node:url'
 import {defineConfig} from 'vite'
-
-const rootDir = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
     build: {
@@ -10,8 +7,8 @@ export default defineConfig({
         emptyOutDir: true,
         rollupOptions: {
             input: {
-                main: resolve(rootDir, './index.html'),
-                redirect: resolve(rootDir, './redirect/index.html'),
+                main: resolve(__dirname, './index.html'),
+                redirect: resolve(__dirname, './redirect/index.html'),
             }
         }
     },

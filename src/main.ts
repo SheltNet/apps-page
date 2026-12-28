@@ -1,5 +1,5 @@
 import {initializeState, initApp} from './app';
-import {applyPrimaryColor, applyThemeFromMode, initTelegramBinding, setupSystemWatcher} from './theme';
+import {applyThemeFromMode, initTelegramBinding, setupSystemWatcher} from './theme';
 import {setupTelegram} from "./telegram.ts";
 
 async function bootstrap() {
@@ -8,7 +8,6 @@ async function bootstrap() {
         await setupTelegram();
         setupSystemWatcher();
         applyThemeFromMode();
-        applyPrimaryColor();
         await initializeState();
         await initApp();
     } finally {

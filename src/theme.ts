@@ -1,91 +1,35 @@
-import {byId, getTelegramWebApp, isTelegram} from './utils';
+import {byId, isTelegram} from './utils';
 import type {AppButtonStyle} from "./models.ts";
+import {on} from "@tma.js/sdk";
 
 export type Theme = 'light' | 'dark';
 export type ThemeMode = 'auto' | 'light' | 'dark';
-export type ThemeSelection = 'system' | 'light' | 'dark';
 
-const THEME_SWAP_MS = 140;
-
-type AutoPrimaryColorState = {
-    available: boolean;
-    primary?: string;
-    on?: string;
-    labelKey: 'primary-auto-system' | 'primary-auto-telegram';
-};
-
-let themeMode: ThemeMode = readStoredThemeMode();
-let themeSwapHideTimer = 0;
-let themeSwapFrame = 0;
-let themeSwapOverlay: HTMLDivElement | null = null;
+let themeMode: ThemeMode = (localStorage.getItem('themeMode') as ThemeMode) || 'auto';
+// let currentTheme: Theme = 'light';
 
 export function computeAutoTheme(): Theme {
-    const telegramScheme = getTelegramWebApp()?.colorScheme;
-    if (isTelegram() && (telegramScheme === 'light' || telegramScheme === 'dark')) return telegramScheme;
+    // if (isTelegram()) {
+    //     const s = tgAutoScheme();
+    //     if (s) return s;
+    // }
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export function getThemeMode(): ThemeMode {
-    return themeMode;
-}
-
-export function getThemeSelection(): ThemeSelection {
-    return themeMode === 'auto' ? 'system' : themeMode;
-}
-
-export function setThemeSelection(selection: ThemeSelection) {
-    setThemeMode(selection === 'system' ? 'auto' : selection);
-}
-
 export function setTheme(theme: Theme) {
-    const root = document.documentElement;
-    const current = root.getAttribute('data-theme') as Theme | null;
-
-    if (current === theme) {
-        applyPrimaryColor();
-        syncBrowserChrome(theme);
-        return;
+    document.documentElement.setAttribute('data-theme', theme);
+    // currentTheme = theme;
+    const meta = byId<HTMLMetaElement>('metaTheme');
+    if (meta) {
+        meta.content = getComputedStyle(document.documentElement)
+            .getPropertyValue('--md-sys-color-surface').trim() || '#1f1f1f';
     }
-
-    const ready = root.getAttribute('data-app-ready') === 'true';
-    if (ready && supportsViewTransitions() && !prefersReducedMotion()) {
-        const transition = document.startViewTransition(() => {
-            applyThemeState(theme);
-        });
-        void transition.finished.catch(() => {});
-        return;
-    }
-
-    if (ready) beginThemeSwap();
-    applyThemeState(theme);
-    if (ready) endThemeSwap();
-}
-
-export function applyPrimaryColor() {
-    const root = document.documentElement;
-    root.setAttribute('data-primary', 'auto');
-    root.style.removeProperty('--app-primary');
-    root.style.removeProperty('--app-primary-on');
-
-    const autoPrimary = resolveAutoPrimaryColor();
-    if (autoPrimary.available && autoPrimary.primary && autoPrimary.on) {
-        root.style.setProperty('--app-primary', autoPrimary.primary);
-        root.style.setProperty('--app-primary-on', autoPrimary.on);
-        return;
-    }
-
-    applyMaterialPurpleFallback(root);
-}
-
-function applyMaterialPurpleFallback(root: HTMLElement) {
-    root.style.setProperty('--app-primary', 'var(--md-sys-color-primary)');
-    root.style.setProperty('--app-primary-on', 'var(--md-sys-color-on-primary)');
 }
 
 (function earlyBoot() {
     const initial = themeMode === 'auto' ? computeAutoTheme() : (themeMode as Theme);
     document.documentElement.setAttribute('data-theme', initial);
-    document.documentElement.setAttribute('data-primary', 'auto');
+    // currentTheme = initial;
 })();
 
 // export function getThemeMode(): ThemeMode {
@@ -103,33 +47,46 @@ export function setThemeMode(mode: ThemeMode) {
 // }
 
 export function applyThemeFromMode(/*seed?: string*/) {
+    // TODO: 17-Oct-25, Danil Nikolaev: improve
+    // if (isTelegram()) {
+    //     setMaterialTheme(seed || window.Telegram?.WebApp?.themeParams?.["accent_text_color"] || '')
+    //     if ((byId('qrDialog') as MdDialog)?.open) {
+    //         if (state.panel?.subscriptionUrl) {
+    //             void showQR(state.panel?.subscriptionUrl);
+    //         }
+    //     }
+    // } else {
     if (themeMode === 'auto') setTheme(computeAutoTheme());
     else setTheme(themeMode);
+    // }
     updateThemeToggleIcon();
 }
 
 export function initTelegramBinding() {
     if (!isTelegram()) return;
 
-    getTelegramWebApp()?.onEvent?.('themeChanged', () => {
-        applyPrimaryColor();
+    on('theme_changed', payload => {
+        console.log(payload);
         if (themeMode === 'auto') {
-            applyThemeFromMode();
+            applyThemeFromMode(/*payload.theme_params?.["accent_text_color"]*/);
             updateThemeToggleIcon();
         }
     });
 }
 
+let prefersDarkMql: MediaQueryList | null = null;
+
 export function setupSystemWatcher() {
     if (!window.matchMedia) return;
-    const prefersDarkMql = window.matchMedia('(prefers-color-scheme: dark)');
+    prefersDarkMql = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e: MediaQueryListEvent) => {
         if (!isTelegram() && themeMode === 'auto') {
             setTheme(e.matches ? 'dark' : 'light');
             updateThemeToggleIcon();
         }
     };
-    prefersDarkMql.addEventListener?.('change', handler);
+    (prefersDarkMql as any).addEventListener?.('change', handler);
+    prefersDarkMql.addListener?.(handler);
 }
 
 export function updateThemeToggleIcon() {
@@ -138,207 +95,139 @@ export function updateThemeToggleIcon() {
     const icons: Record<ThemeMode, string> = {
         auto: 'brightness_auto', light: 'wb_sunny', dark: 'brightness_2',
     };
-    const ic = btn.querySelector('.material-symbols-rounded');
+    const ic = btn.querySelector('md-icon');
     if (ic) ic.textContent = icons[themeMode] || 'brightness_auto';
-    btn.dataset.themeMode = getThemeSelection();
-}
-
-function readTelegramPrimaryColor(): string | null {
-    try {
-        const value = getTelegramWebApp()?.themeParams?.accent_text_color;
-        return isHexColor(value) ? value : null;
-    } catch {
-        return null;
-    }
-}
-
-function resolveAutoPrimaryColor(): AutoPrimaryColorState {
-    if (isTelegram()) {
-        try {
-            const telegramPrimary = readTelegramPrimaryColor();
-            if (telegramPrimary) {
-                return {
-                    available: true,
-                    primary: telegramPrimary,
-                    on: isLightHex(telegramPrimary) ? '#1c1b1f' : '#ffffff',
-                    labelKey: 'primary-auto-telegram',
-                };
-            }
-        } catch {
-            // fall through to unavailable state
-        }
-
-        return {
-            available: false,
-            labelKey: 'primary-auto-telegram',
-        };
-    }
-
-    try {
-        if (CSS.supports?.('color', 'AccentColor')) {
-            return {
-                available: true,
-                primary: 'AccentColor',
-                on: 'AccentColorText',
-                labelKey: 'primary-auto-system',
-            };
-        }
-    } catch {
-        // fall through to unavailable state
-    }
-
-    return {
-        available: false,
-        labelKey: 'primary-auto-system',
-    };
-}
-
-export function isAutoPrimaryColorAvailable(): boolean {
-    return resolveAutoPrimaryColor().available;
-}
-
-function isHexColor(value: unknown): value is string {
-    return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
-}
-
-function isLightHex(hex: string): boolean {
-    const value = Number.parseInt(hex.slice(1), 16);
-    const r = (value >> 16) & 255;
-    const g = (value >> 8) & 255;
-    const b = value & 255;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 150;
+    btn.title = `Theme: ${themeMode}`;
+    btn.setAttribute('aria-label', btn.title);
 }
 
 export function hookThemeToggle() {
     const btn = byId('themeBtn');
     if (!btn) return;
 
+    if (isTelegram()) {
+        btn.remove();
+        return;
+    }
+
     updateThemeToggleIcon();
-}
-
-function readStoredThemeMode(): ThemeMode {
-    const saved = localStorage.getItem('themeMode');
-    if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
-    if (saved === 'system') return 'auto';
-    return 'auto';
-}
-
-function prefersReducedMotion(): boolean {
-    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    btn.addEventListener('click', () => {
+        const next: ThemeMode = themeMode === 'auto' ? 'light' : (themeMode === 'light' ? 'dark' : 'auto');
+        setThemeMode(next);
+    });
 }
 
 export function getAppButtonStyle(style?: AppButtonStyle): string {
     if (!style) style = 'tonal';
 
-    let className = 'btn btn-tonal';
+    let element = 'md-tonal-button';
 
     switch (style) {
         case 'filled':
-            className = 'btn btn-filled';
+            element = 'md-filled-button';
             break;
         case 'tonal':
-            className = 'btn btn-tonal';
+            element = 'md-filled-tonal-button';
             break;
         case "elevated":
-            className = 'btn btn-elevated';
+            element = 'md-elevated-button';
             break;
         case 'outlined':
-            className = 'btn btn-outlined';
+            element = 'md-outlined-button';
             break;
     }
 
-    return className;
+    return element;
 }
 
-function applyThemeState(theme: Theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    applyPrimaryColor();
-    syncBrowserChrome(theme);
-}
 
-function beginThemeSwap() {
-    const overlay = ensureThemeSwapOverlay();
-    if (!overlay) return;
+// TODO: 17-Oct-25, Danil Nikolaev: improve
 
-    if (themeSwapFrame) {
-        cancelAnimationFrame(themeSwapFrame);
-        themeSwapFrame = 0;
-    }
-    if (themeSwapHideTimer) {
-        window.clearTimeout(themeSwapHideTimer);
-        themeSwapHideTimer = 0;
-    }
+// const mq = window.matchMedia('(prefers-color-scheme: dark)');
+// type Mode = 'light' | 'dark' | 'auto';
+// let currentMode: Mode = 'auto';
+// let lastSeed = '#4CAF50';
 
-    const root = document.documentElement;
-    root.classList.add('is-theme-switching');
-    const bg = getComputedStyle(root).getPropertyValue('--app-page-bg').trim();
-    overlay.style.background = bg || 'transparent';
-    overlay.style.transition = 'none';
-    overlay.style.opacity = '1';
-    overlay.hidden = false;
-    overlay.getBoundingClientRect();
-}
+// function argbToRgbCss(argb: number): string {
+//     const r = (argb >> 16) & 255;
+//     const g = (argb >> 8) & 255;
+//     const b = argb & 255;
+//     return `rgb(${r} ${g} ${b})`;
+// }
+//
+// function camelToKebab(s: string) {
+//     return s.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+// }
 
-function syncBrowserChrome(theme: Theme) {
-    const themeColor = theme === 'dark' ? '#1c1b1f' : '#fffbfe';
-    const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
-    metas.forEach((meta) => {
-        meta.content = themeColor;
-    });
+// function applySchemeToCssVars(scheme: Scheme) {
+//     const isDark = (scheme as any).isDark
+//     const colorScheme = isDark ? 'dark' : 'light'
+//
+//     const entries = Object.entries(scheme.toJSON());
+//     const root = document.documentElement;
+//
+//     for (const [role, argb] of entries) {
+//         root.style.setProperty(`--md-sys-color-${camelToKebab(role)}`, argbToRgbCss(argb as number));
+//         root.style.setProperty('data-theme', colorScheme)
+//     }
+//
+//     root.style.colorScheme = colorScheme;
+// }
 
-    const statusBar = byId<HTMLMetaElement>('metaStatusBar');
-    if (statusBar) {
-        statusBar.content = theme === 'dark' ? 'black-translucent' : 'default';
-    }
+// function computeScheme(seedHex: string, dark: boolean): Scheme {
+//     const source = argbFromHex(seedHex);
+//     const theme = themeFromSourceColor(source);
+//     return dark ? theme.schemes.dark : theme.schemes.light;
+// }
 
-    const androidNav = document.querySelector<HTMLMetaElement>('meta[name="msapplication-navbutton-color"]');
-    if (androidNav) {
-        androidNav.content = themeColor;
-    }
-}
+// function isSystemDark() {
+//     // TODO: 17-Oct-25, Danil Nikolaev: improve
+//     // return isTelegram() ? isHexDark(window.Telegram?.WebApp?.themeParams?.["bg_color"]) : mq.matches;
+//     return mq.matches;
+// }
 
-function endThemeSwap() {
-    if (themeSwapHideTimer) {
-        window.clearTimeout(themeSwapHideTimer);
-        themeSwapHideTimer = 0;
-    }
+// function pickDark(mode: Mode) {
+//     return mode === 'dark' ? true : mode === 'light' ? false : isSystemDark();
+// }
 
-    if (themeSwapFrame) {
-        cancelAnimationFrame(themeSwapFrame);
-        themeSwapFrame = 0;
-    }
+// export function setMaterialTheme(seedHex: string, mode: Mode = 'auto') {
+//     // lastSeed = seedHex;
+//     // currentMode = mode;
+//     const isDark = pickDark(mode) || false;
+//     const scheme = computeScheme(seedHex, isDark);
+//     (scheme as any).isDark = isDark;
+//     applySchemeToCssVars(scheme);
+//     if (!isDark) {
+//         // snapSurfacesToPureWhite();
+//     }
+// }
 
-    const overlay = themeSwapOverlay;
-    const root = document.documentElement;
-    if (!overlay) {
-        root.classList.remove('is-theme-switching');
-        return;
-    }
+// function snapSurfacesToPureWhite() {
+//     const set = (n: string, v: string) =>
+//         document.documentElement.style.setProperty(n, v);
+//
+//     const white = 'rgb(255 255 255)';
+//     set('--md-sys-color-surface', white);
+//     set('--md-sys-color-background', white);
+//     set('--md-sys-color-surface-bright', white);
+//     set('--md-sys-color-surface-container-lowest', white);
+//
+//     // keep subtle hierarchy without visible “tint”
+//     set('--md-sys-color-surface-container-low', 'rgb(250 250 250)');
+//     set('--md-sys-color-surface-container', 'rgb(246 246 246)');
+//     set('--md-sys-color-surface-container-high', 'rgb(242 242 242)');
+//     set('--md-sys-color-surface-container-highest', 'rgb(238 238 238)');
+//
+//     // optional: if you dislike the slight primary tint some libs use
+//     set('--md-sys-color-surface-tint', 'rgb(0 0 0)'); // effectively “no tint”
+// }
 
-    themeSwapFrame = requestAnimationFrame(() => {
-        overlay.style.transition = `opacity ${THEME_SWAP_MS}ms var(--ease-spring)`;
-        overlay.style.opacity = '0';
-        themeSwapHideTimer = window.setTimeout(() => {
-            overlay.hidden = true;
-            root.classList.remove('is-theme-switching');
-            themeSwapHideTimer = 0;
-        }, THEME_SWAP_MS + 40);
-    });
-}
-
-function ensureThemeSwapOverlay(): HTMLDivElement | null {
-    if (themeSwapOverlay?.isConnected) return themeSwapOverlay;
-    if (!document.body) return null;
-
-    const overlay = document.createElement('div');
-    overlay.id = 'themeTransitionOverlay';
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.hidden = true;
-    document.body.appendChild(overlay);
-    themeSwapOverlay = overlay;
-    return overlay;
-}
-
-function supportsViewTransitions(): boolean {
-    return typeof document.startViewTransition === 'function';
-}
+// function tgAutoScheme(): Theme | null {
+//     if (!isTelegram()) return null;
+//     const tg = window.Telegram!.WebApp!;
+//     if (tg.colorScheme) return tg.colorScheme;
+//     const p = tg.themeParams || {};
+//     const bg = (p as any).bg_color || (p as any).secondary_bg_color || (p as any).button_color;
+//     if (bg) return isHexDark(bg) ? 'dark' : 'light';
+//     return null;
+// }
